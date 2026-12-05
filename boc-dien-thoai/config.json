@@ -1,0 +1,9 @@
+{
+  "tiktokUsername": "tinh.tam.2000",
+  "port": 3020,
+  "gift": {
+    "coins": [1],
+    "cooldownSeconds": 10
+  },
+  "maxEntries": 300
+}

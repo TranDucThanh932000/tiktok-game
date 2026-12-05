@@ -299,8 +299,6 @@ function renderCard(role, owner, anim) {
   const ini = card.querySelector('.initial');
   const empty = card.querySelector('.empty');
   const name = card.querySelector('.name');
-  const gift = guide?.gifts.find((g) => g.action === `become_${role}`);
-  empty.querySelector('img').src = gift?.icon ?? '';
   img.hidden = ini.hidden = true;
   empty.hidden = !!owner;
   if (owner) {
@@ -313,7 +311,7 @@ function renderCard(role, owner, anim) {
       img.src = owner.avatar;
     }
   }
-  name.textContent = owner ? owner.name : gift ? gift.label : `Chờ ${ROLE_VI[role]}`;
+  name.textContent = owner ? owner.name : '';
   name.classList.toggle('waiting', !owner);
   if (anim) {
     card.classList.remove('pop', 'out');
@@ -507,6 +505,7 @@ function snapTo(state) {
     else s.char.root.visible = true;
     renderCard(role, owner);
   }
+  slots.bride.char?.setBelly?.(state.bride ? state.belly ?? 0 : 0, true);
   for (const c of [...actors]) {
     if (c !== slots.groom.char && c !== slots.bride.char) despawn(c);
   }
@@ -538,7 +537,7 @@ async function runScene(msg) {
     waits.splice(0).forEach((w) => w.reject(new Cancelled()));
     snapTo(running.after);
   }
-  const token = { cancelled: false, after: { groom: msg.groom, bride: msg.bride, chamber: msg.chamber } };
+  const token = { cancelled: false, after: { groom: msg.groom, bride: msg.bride, chamber: msg.chamber, belly: msg.belly } };
   running = token;
   speed = msg.speed || 1;
   const step = (sec) => wait(sec, token).then(() => {
@@ -909,6 +908,31 @@ async function chamberExitScene(msg, step) {
   await step(1.75);
   g.faceYaw(0);
   b.faceYaw(0);
+
+  // Ơ kìa! Bụng cô dâu phồng to lên như đang có bầu, chú rể giật mình.
+  if (msg.belly > 0 && b.setBelly) {
+    const bx = CH.x + 0.45;
+    cameraTo(shot(bx + 0.55, 1.35, 7.4, bx - 0.1, 1.0, 3.4, 27), 0.35 / speed);
+    await step(0.35);
+    b.setBelly(msg.belly);
+    b.setFace('shock');
+    b.play('shock');
+    g.facePoint(b.root.position.x, b.root.position.z);
+    g.setFace('shock');
+    g.play('shock');
+    hitstop = 0.06;
+    shake = 0.5;
+    sfx.shock();
+    sfx.twinkle();
+    const p = toScreen(chest(b));
+    comicBurst($('fx'), p.x, p.y, ['BOING!', 'PHỒNG!', 'Ơ KÌA!', 'TRÒN VO!'][Math.floor(Math.random() * 4)], { fill: '#ffd1dc', stroke: '#c2183c' });
+    popEmoji('🤰', toScreen(b.headTop()));
+    fx.burst(chest(b), 50, { colors: ['#ffd1dc', '#ff8fab', '#ffffff', '#fff3b0'], speed: 1.8, life: 0.7 });
+    await step(1.1);
+    g.faceYaw(0);
+    b.setFace('happy');
+    g.setFace('happy');
+  }
   g.play('wave');
   b.play('cheer');
   for (const c of [g, b]) {
@@ -1062,19 +1086,6 @@ async function chamberCancelScene(msg, step) {
     c.faceYaw(0);
     c.play('idle');
   });
-}
-
-// ---------------------------------------------------------------- Phụ đề MC
-
-function showSubtitle(lines) {
-  const el = $('mc-sub');
-  el.replaceChildren(...(lines ?? []).map((l) => {
-    const row = document.createElement('div');
-    row.className = `line ${l.speaker}`;
-    row.append(Object.assign(document.createElement('b'), { textContent: l.speaker === 'nu' ? '🎤 MC nữ' : '🎤 MC nam' }), ` ${l.text}`);
-    return row;
-  }));
-  el.classList.add('show');
 }
 
 // ---------------------------------------------------------------- Nghi lễ
@@ -1239,7 +1250,7 @@ function applySnapshot(game) {
     running = null;
   }
   chamberInfo = game.chamber ?? null;
-  snapTo({ groom: game.groom, bride: game.bride, chamber: game.chamber });
+  snapTo({ groom: game.groom, bride: game.bride, chamber: game.chamber, belly: game.belly });
   renderGold(game.progress);
   renderWaitlist(game.waitlist);
   renderTogether();
@@ -1288,7 +1299,6 @@ const handlers = {
   say(msg) {
     let speaker = null;
     speak(msg, {
-      onStart: () => showSubtitle(msg.lines),
       onClip: (i) => {
         const who = msg.clips[i]?.speaker;
         if (who && who !== speaker) {
@@ -1297,7 +1307,6 @@ const handlers = {
         }
       },
       onDone: () => {
-        $('mc-sub').classList.remove('show');
         mcQuiet();
       },
     });

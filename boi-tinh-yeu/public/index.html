@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bói Tình Yêu</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="sky" id="sky" aria-hidden="true"></div>
+  <main class="stage">
+    <h1 class="title">Bói Tình Yêu</h1>
+
+    <form class="names" id="form" autocomplete="off">
+      <input id="a" maxlength="24" spellcheck="false" placeholder="Tên bạn" autofocus>
+      <span class="plus" aria-hidden="true">♥</span>
+      <input id="b" maxlength="24" spellcheck="false" placeholder="Tên người ấy">
+    </form>
+
+    <div class="heart-wrap idle" id="heartWrap">
+      <svg class="heart" id="heart" viewBox="-6 -6 212 196" aria-hidden="true">
+        <defs>
+          <path id="heartPath" d="M100 178 C40 130 0 95 0 55 C0 25 22 2 52 2 C74 2 90 14 100 32 C110 14 126 2 148 2 C178 2 200 25 200 55 C200 95 160 130 100 178 Z"/>
+          <clipPath id="heartClip"><use href="#heartPath"/></clipPath>
+          <linearGradient id="liquid" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ff5c8a"/>
+            <stop offset="1" stop-color="#d6114f"/>
+          </linearGradient>
+          <radialGradient id="shine" cx="0.32" cy="0.25" r="0.45">
+            <stop offset="0" stop-color="#fff" stop-opacity="0.45"/>
+            <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <use href="#heartPath" class="heart-bg"/>
+        <g clip-path="url(#heartClip)">
+          <g id="level" transform="translate(0 184)">
+            <path class="wave wave-back" d="M-200 6 Q-175 -6 -150 6 T-100 6 T-50 6 T0 6 T50 6 T100 6 T150 6 T200 6 T250 6 T300 6 T350 6 T400 6 V400 H-200 Z"/>
+            <path class="wave wave-front" d="M-200 4 Q-175 -8 -150 4 T-100 4 T-50 4 T0 4 T50 4 T100 4 T150 4 T200 4 T250 4 T300 4 T350 4 T400 4 V400 H-200 Z"/>
+          </g>
+          <use href="#heartPath" fill="url(#shine)"/>
+        </g>
+        <use href="#heartPath" class="heart-line"/>
+      </svg>
+      <div class="score" id="score"><span id="num">?</span><small id="pct"></small></div>
+    </div>
+
+    <div class="result">
+      <div class="pair" id="pair">Gõ tên hai người<br>rồi bấm <b>Enter</b></div>
+      <div class="verdict" id="verdict"></div>
+    </div>
+
+    <ol class="history" id="history"></ol>
+  </main>
+  <script src="js/love.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

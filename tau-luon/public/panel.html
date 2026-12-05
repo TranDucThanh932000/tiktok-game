@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bảng điều khiển · Thrill Park</title>
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <style>
+    body { margin: 0; padding: 18px; background: #0e1424; color: #e6ebf7; font: 15px/1.45 system-ui, sans-serif; }
+    h1 { margin: 0 0 4px; font: 700 26px "Be Vietnam Pro", sans-serif; color: #ffd166; }
+    section { background: #172036; border-radius: 14px; padding: 14px 16px; margin: 14px 0; max-width: 920px; }
+    h2 { margin: 0 0 10px; font-size: 16px; color: #ffd166; }
+    button { font: inherit; padding: 7px 14px; border-radius: 9px; border: 0; background: #2c3d66; color: #fff; cursor: pointer; margin: 3px 4px 3px 0; }
+    button:hover { background: #3b5288; }
+    button.warn { background: #7a2b3b; }
+    button.gold { background: #8a6a12; }
+    button.on { background: #b4232f; }
+    button img { width: 22px; height: 22px; object-fit: contain; vertical-align: -5px; margin-right: 4px; }
+    input, select { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid #34466f; background: #0e1424; color: #fff; }
+    input[type=range] { padding: 0; width: 220px; vertical-align: middle; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
+    .grid { display: grid; grid-template-columns: 170px 1fr; gap: 4px 12px; }
+    .grid b { color: #fff; }
+    .hint { color: #8d9ab8; font-size: 13px; }
+    #status { color: #ff9b9b; } #status.on { color: #6ee7a0; }
+    #tts.ok { color: #6ee7a0; } #tts.bad { color: #ff9b9b; }
+    #log { max-height: 300px; overflow: auto; font-size: 13px; color: #b9c4de; white-space: pre-wrap; }
+    #say-text { width: 520px; }
+    .vol { display: grid; grid-template-columns: 170px 240px 50px; align-items: center; gap: 4px 10px; }
+    #speaking { min-height: 22px; color: #ffd166; }
+  </style>
+</head>
+<body>
+  <h1>🎢 Thrill Park · bảng điều khiển</h1>
+  <div id="status">Đang kết nối server...</div>
+  <div class="hint" id="session"></div>
+
+  <section>
+    <h2>Đang diễn ra</h2>
+    <div class="grid">
+      <span>Giai đoạn</span><b id="phase">-</b>
+      <span>Tàu</span><b id="ride">-</b>
+      <span>Trên tàu</span><b id="riders">-</b>
+      <span>Hàng chờ</span><b id="line">-</b>
+      <span>Đang nói</span><span id="speaking"></span>
+    </div>
+    <div class="row">
+      <button data-control="dispatch">Xuất phát ngay</button>
+      <button data-control="skip">Bỏ qua giai đoạn này</button>
+      <button data-control="next">Đổi sang tàu kế</button>
+      <button data-control="announce">Loa đọc một thông báo</button>
+      <button class="warn" data-control="reset" data-ask="Xóa hết hàng chờ và tàu đang soát vé? Con dấu của người chơi vẫn giữ.">Xóa hàng chờ</button>
+    </div>
+    <div class="hint">"Đổi sang tàu kế" chỉ chạy khi tàu chưa có khách. Con dấu (Park Passport) lưu ở data/park.json, xóa hàng chờ không mất.</div>
+  </section>
+
+  <section>
+    <h2>Giọng đọc Microsoft Edge</h2>
+    <div id="tts">-</div>
+    <div class="row">
+      <select id="say-channel">
+        <option value="pa">📢 Loa phát thanh (vọng như loa phường)</option>
+        <option value="attendant">🙋 Nhân viên quầy (nói trực tiếp)</option>
+        <option value="station">🎙 Người điều khiển tàu (loa sân ga)</option>
+      </select>
+      <input id="say-text" maxlength="300" value="Attention please. Thrill Park will close in thirty minutes. Thank you for visiting.">
+      <button id="say">Đọc thử</button>
+    </div>
+    <div class="hint">Câu mới cần mạng để tạo lần đầu (1-2 giây), sau đó lưu trong data/tts. Âm thanh phát ở cửa sổ game, không phát ở trang này.</div>
+  </section>
+
+  <section>
+    <h2>Âm lượng (cửa sổ game)</h2>
+    <div class="vol" id="volumes"></div>
+  </section>
+
+  <section>
+    <h2>Chạy thử</h2>
+    <div class="row">Tên người xem <input id="name" value="Lily" maxlength="24"> <button id="random">Tên ngẫu nhiên</button>
+      Ảnh <input id="avatar" placeholder="https://... (không bắt buộc)" style="width:260px"></div>
+    <div class="row">
+      <button data-sim="enter">🚪 Vào phòng (tự xếp hàng)</button>
+      <button data-sim="chat">💬 Comment</button>
+      <button data-sim="like">❤️ Thả 20 tim</button>
+      <button data-sim="follow">➕ Follow</button>
+      <button data-sim="share">↗ Share</button>
+      <button id="crowd">👥 10 khách vào phòng</button>
+    </div>
+    <div class="row" id="gifts"></div>
+    <div class="hint">Vào phòng live là tự đứng vào hàng thường; đi xong muốn đi lại thì comment. Quà bất kỳ: vào làn VIP, được soát vé trước. Nhiều xu hơn ngồi gần đầu tàu hơn; tặng thêm khi đã ngồi thì được đổi ghế. Quà từ 99 xu: VIP hoàng gia, bắn pháo hoa. Màn hình game không hiện quà.</div>
+  </section>
+
+  <section>
+    <h2>An toàn</h2>
+    <div class="row">
+      <button id="safe">Chế độ an toàn: tắt</button>
+      <button id="telegram">Gửi tin thử Telegram</button>
+    </div>
+    <div class="hint">Khi TikTok gửi cảnh báo, chế độ an toàn tự bật: tắt giọng đọc và loa, game vẫn chạy. Tắt lại bằng nút trên.</div>
+    <div id="alerts" class="hint"></div>
+  </section>
+
+  <section>
+    <h2>Nhật ký</h2>
+    <div id="log"></div>
+  </section>
+
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    const NAMES = ['Lily', 'Minh Anh', 'Carlos', 'Yuki', 'Ahmed', 'Sofia', 'Tuấn Kiệt', 'Emma', 'Noah', 'Linh Chi', 'Jack', 'Olivia', 'Mateo', 'Hana', 'Bảo Ngọc', 'Lucas', 'Diego', 'Mai', 'Ethan', 'Zara'];
+    const PHASES = { boarding: 'Soát vé, khách lên tàu', dispatch: 'Khóa ghế, sắp chạy', ride: 'Tàu đang chạy', photo: 'Về ga, chụp ảnh', next: 'Đổi sang tàu kế', idle: 'Chưa chạy' };
+    const CHANNEL = { pa: '📢 Loa', attendant: '🙋 Nhân viên', station: '🎙 Điều khiển tàu' };
+    const VOLUMES = [['music', 'Nhạc nền'], ['ambience', 'Tiếng công viên'], ['sfx', 'Hiệu ứng, tàu chạy'], ['voice', 'Giọng đọc'], ['loudspeaker', 'Vọng loa phường']];
+    let rides = [];
+    let safe = false;
+    let audio = {};
+
+    const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => (r.status === 204 ? {} : r.json()));
+    function log(text) {
+      const line = `${new Date().toLocaleTimeString('vi-VN')}  ${text}\n`;
+      const box = $('log');
+      box.textContent = (line + box.textContent).slice(0, 20000);
+    }
+    const who = () => ({ name: $('name').value, avatar: $('avatar').value.trim() });
+
+    document.querySelectorAll('[data-sim]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        const kind = b.dataset.sim;
+        const res = await post('/api/simulate', { kind, ...who(), text: 'hi', count: 20 });
+        log(`Thử ${kind} (${$('name').value}): ${res.result ?? res.error}`);
+      }),
+    );
+    for (const coins of [1, 5, 10, 30, 99, 299]) {
+      const b = Object.assign(document.createElement('button'), { className: 'gold', textContent: `🎁 Quà ${coins} xu` });
+      b.addEventListener('click', async () => {
+        const res = await post('/api/simulate', { kind: 'gift', ...who(), coins, count: 1 });
+        log(`Thử quà ${coins} xu (${$('name').value}): ${res.result ?? res.error}`);
+      });
+      $('gifts').append(b);
+    }
+    $('crowd').addEventListener('click', async () => log(`Khách vào phòng: ${(await post('/api/simulate', { kind: 'crowd', count: 10 })).result}`));
+    $('random').addEventListener('click', () => ($('name').value = `${NAMES[Math.floor(Math.random() * NAMES.length)]} ${Math.floor(Math.random() * 90 + 10)}`));
+    document.querySelectorAll('[data-control]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        if (b.dataset.ask && !confirm(b.dataset.ask)) return;
+        const res = await post('/api/control', { action: b.dataset.control });
+        log(`${b.textContent}: ${res.ok ? 'xong' : 'không làm được lúc này'}`);
+      }),
+    );
+    $('say').addEventListener('click', async () => {
+      const res = await post('/api/say', { channel: $('say-channel').value, text: $('say-text').value });
+      log(res.ok ? 'Đã gửi câu đọc thử (chờ 1-2 giây nếu là câu mới)' : `Đọc thử: ${res.error ?? 'đang tắt giọng'}`);
+    });
+    $('safe').addEventListener('click', () => post('/api/safe-mode', { on: !safe }));
+    $('telegram').addEventListener('click', async () => log((await post('/api/telegram-test', {})).message));
+
+    let volTimer = null;
+    function renderVolumes() {
+      $('volumes').replaceChildren(
+        ...VOLUMES.flatMap(([key, label]) => {
+          const value = Number(audio[key] ?? 1);
+          const out = Object.assign(document.createElement('span'), { textContent: value.toFixed(2) });
+          const input = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 2, step: 0.05, value });
+          input.addEventListener('input', () => {
+            out.textContent = Number(input.value).toFixed(2);
+            audio[key] = Number(input.value);
+            clearTimeout(volTimer);
+            volTimer = setTimeout(() => post('/api/audio', audio), 150);
+          });
+          return [Object.assign(document.createElement('span'), { textContent: label }), input, out];
+        }),
+      );
+    }
+
+    function showTts(t) {
+      const node = $('tts');
+      if (!t.enabled) {
+        node.className = 'bad';
+        node.textContent = 'Đang tắt (tts.enabled = false trong config.json): chỉ hiện chữ.';
+        return;
+      }
+      const state = { ready: 'sẵn sàng', starting: 'đang khởi động', idle: 'chờ chạy lại', failed: 'lỗi' }[t.state] ?? t.state;
+      node.className = t.state === 'failed' ? 'bad' : 'ok';
+      node.textContent = `edge-tts ${t.version || ''}: ${state} · đã có ${t.clips} câu trong data/tts${t.error ? ` · ${t.error}` : ''}${t.state === 'failed' && t.browserFallback ? ' · đang dùng giọng Microsoft có sẵn trong Edge (không có hiệu ứng loa)' : ''}`;
+    }
+
+    function showState(st) {
+      $('phase').textContent = `${PHASES[st.phase] ?? st.phase}${st.finalCall ? ' · GỌI LẦN CUỐI' : ''}${st.train.test ? ' · chạy thử (không khách)' : ''}`;
+      $('ride').textContent = `${rides[st.ride.index]?.emoji ?? ''} ${st.ride.name} · chuyến #${st.rideNo}`;
+      $('riders').textContent = `${st.train.seats.length} / ${st.train.capacity} ghế (${st.train.cars} toa)${st.gate ? ` · đang soát vé: ${st.gate.guest.name}` : ''}`;
+      $('line').textContent = `${st.standby.count} người hàng thường · ${st.vip.count} người làn VIP · chờ khoảng ${st.wait} phút`;
+    }
+
+    const source = new EventSource('/events');
+    source.onmessage = (event) => {
+      const msg = JSON.parse(event.data);
+      if (msg.type === 'snapshot') {
+        rides = msg.rides;
+        audio = { ...msg.audio };
+        renderVolumes();
+        showTts(msg.tts);
+        showState(msg.state);
+        safe = msg.safeMode;
+        $('safe').textContent = `Chế độ an toàn: ${safe ? 'bật' : 'tắt'}`;
+        $('safe').className = safe ? 'on' : '';
+        $('alerts').textContent = msg.alerts.map((a) => `⚠️ ${new Date(a.at).toLocaleTimeString('vi-VN')}: ${a.text}`).join('\n');
+      }
+      if (msg.type === 'snapshot' || msg.type === 'status') {
+        const s = msg.status ?? msg;
+        $('status').textContent = s.text;
+        $('status').className = s.connected ? 'on' : '';
+      }
+      if (msg.type === 'snapshot' || msg.type === 'session' || msg.type === 'viewers') {
+        const s = msg.session ?? (msg.type === 'session' ? msg : null);
+        if (s) $('session').dataset.session = `Phiên live: ${s.diamonds.toLocaleString('vi-VN')} kim cương từ ${s.gifts} quà`;
+        if (msg.viewers != null || msg.count != null) $('session').dataset.viewers = ` · ${msg.viewers ?? msg.count} người xem`;
+        $('session').textContent = ($('session').dataset.session ?? '') + ($('session').dataset.viewers ?? '');
+      }
+      if (msg.type === 'state') showState(msg);
+      if (msg.type === 'tts') showTts(msg);
+      if (msg.type === 'audio') audio = { ...msg };
+      if (msg.type === 'safe-mode') {
+        safe = msg.on;
+        $('safe').textContent = `Chế độ an toàn: ${safe ? 'bật' : 'tắt'}`;
+        $('safe').className = safe ? 'on' : '';
+        log(`Chế độ an toàn ${safe ? 'BẬT' : 'tắt'}`);
+      }
+      if (msg.type === 'moderation') {
+        log(`⚠️ TikTok cảnh báo: ${msg.text}`);
+        $('alerts').textContent = `⚠️ ${new Date(msg.at).toLocaleTimeString('vi-VN')}: ${msg.text}\n${$('alerts').textContent}`;
+      }
+      if (msg.type === 'say' && !msg.stop) {
+        $('speaking').textContent = `${CHANNEL[msg.channel] ?? msg.channel}: ${msg.caption}${msg.clips.length ? '' : ' (chưa có file giọng)'}`;
+        log(`${CHANNEL[msg.channel] ?? msg.channel}: ${msg.caption}`);
+      }
+      if (msg.type === 'vip') log(`👑 ${msg.guest.name} · ${msg.guest.tier}${msg.next ? ' · chuyến sau' : ''}`);
+      if (msg.type === 'ticket') log(`🎟 ${msg.guest.name} · ${msg.seat.label}${msg.passport.fresh ? ' · con dấu mới' : ''} (${msg.passport.count}/${msg.passport.total})`);
+      if (msg.type === 'capacity') log(`🚃 Nối thêm toa: ${msg.cars} toa, ${msg.capacity} ghế`);
+      if (msg.type === 'dispatch') log(msg.test ? '🧪 Chạy thử (không có khách)' : `🚦 Xuất phát với ${msg.riders} khách`);
+      if (msg.type === 'photo' && !msg.test) log(`📸 Về ga: ${msg.riders.length} khách · ghế đầu: ${msg.top.map((r) => r.guest.name).join(', ')}`);
+      if (msg.type === 'next') log(`➡️ Tàu kế: ${msg.ride.name}`);
+    };
+    source.onerror = () => {
+      $('status').textContent = 'Mất kết nối server, đang thử lại...';
+      $('status').className = '';
+    };
+  </script>
+</body>
+</html>

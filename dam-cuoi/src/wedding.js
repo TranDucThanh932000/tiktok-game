@@ -43,8 +43,11 @@ export class Wedding {
     this.restartNext = false;
     this.married = 0;
     const bc = config.bridalChamber ?? {};
-    this.chamberCfg = { ms: (bc.seconds ?? 10) * 1000, enterMs: bc.enterMs ?? 6500, exitMs: bc.exitMs ?? 5500 };
+    this.chamberCfg = { ms: (bc.seconds ?? 10) * 1000, enterMs: bc.enterMs ?? 6500, exitMs: bc.exitMs ?? 7000 };
     this.chamber = null;
+    // Cô dâu "có bầu" sau mỗi lần động phòng, bụng to dần tới bellyMax. Đổi cô dâu hay hủy hôn thì hết.
+    this.bellyMax = bc.bellyMax ?? 3;
+    this.belly = 0;
   }
 
   // Mốc vàng: danh sách cố định, hết danh sách thì mỗi mốc cách nhau goalStep.
@@ -145,7 +148,8 @@ export class Wedding {
   endChamber(now) {
     const { groom, bride } = this.roles;
     this.chamber = null;
-    this.play({ seq: ++this.seq, action: 'chamber_exit', who: pub(groom), kind: 'chamber_exit', role: null, text: `🚪 ${groom.name} và ${bride.name} rời phòng tân hôn, quay lại lễ đường` }, this.chamberCfg.exitMs, this.speed(), now);
+    this.belly = Math.min(this.bellyMax, this.belly + 1);
+    this.play({ seq: ++this.seq, action: 'chamber_exit', who: pub(groom), kind: 'chamber_exit', role: null, text: `🚪 ${groom.name} và ${bride.name} rời phòng tân hôn… ơ, bụng cô dâu to lên rồi! 🤰` }, this.chamberCfg.exitMs, this.speed(), now);
   }
 
   // ---------------------------------------------------------------- Nghi lễ cưới
@@ -208,6 +212,7 @@ export class Wedding {
     this.married++;
     this.breakCouple(now);
     this.roles = { groom: null, bride: null };
+    this.belly = 0;
     this.promoteWaiting(now);
     this.play({ seq: ++this.seq, action: 'married', who: pub(groom), kind: 'farewell', role: null, from: { groom: pub(groom), bride: pub(bride) }, married: this.married, text: `💒 ${groom.name} và ${bride.name} đã nên vợ nên chồng! Trăm năm hạnh phúc` }, this.ceremonyCfg.farewellMs ?? 6500, 1, now);
   }
@@ -251,6 +256,7 @@ export class Wedding {
       if (inChamber) this.chamber.until = Math.max(this.chamber.until, now + Math.round(this.timing.stealMs / speed) + this.chamberCfg.ms);
       this.breakCouple(now);
       this.roles[role] = person(who, now);
+      if (role === 'bride') this.belly = 0;
       this.joinCouple(now);
       const text = holder ? `⚡ ${who.name} đổi vai ${ROLE_NAME[role]}, đá văng ${holder.name}!` : `${role === 'groom' ? '🤵' : '👰'} ${who.name} trở thành ${ROLE_NAME[role]}`;
       this.play({ ...base, kind, role, from: pub(holder), inChamber, text }, kind === 'steal' ? this.timing.stealMs : this.timing.claimMs, speed, now);
@@ -267,6 +273,7 @@ export class Wedding {
     this.chamber = null;
     this.breakCouple(now);
     this.roles = { groom: null, bride: null };
+    this.belly = 0;
     this.ceremony = null;
     this.restartNext = false;
     this.promoteWaiting(now);
@@ -313,7 +320,7 @@ export class Wedding {
   play(scene, ms, speed, now) {
     const duration = Math.round(ms / speed);
     this.current = { ...scene, speed, startedAt: now, endsAt: now + duration, duration };
-    this.emit({ type: 'scene', ...this.current, groom: pub(this.roles.groom), bride: pub(this.roles.bride), coupleSince: this.coupleSince, record: this.record, waiting: this.queue.length, chamber: this.chamberView(now) });
+    this.emit({ type: 'scene', ...this.current, groom: pub(this.roles.groom), bride: pub(this.roles.bride), coupleSince: this.coupleSince, record: this.record, waiting: this.queue.length, chamber: this.chamberView(now), belly: this.belly });
   }
 
   // Thời gian bên nhau tính từ lúc đủ cả chú rể và cô dâu; đổi một người là tính lại.
@@ -363,6 +370,7 @@ export class Wedding {
     this.restartNext = false;
     this.married = 0;
     this.chamber = null;
+    this.belly = 0;
     this.emit({ type: 'reset', snapshot: this.snapshot() });
     return true;
   }
@@ -380,6 +388,7 @@ export class Wedding {
       waitlist: this.waitlistView(),
       ritual: this.ritualView(now),
       chamber: this.chamberView(now),
+      belly: this.belly,
       married: this.married,
       paused: this.paused,
       current,
@@ -388,7 +397,7 @@ export class Wedding {
   }
 
   toJSON() {
-    return { roles: this.roles, gold: this.gold, coupleSince: this.coupleSince, record: this.record, queue: this.queue, seq: this.seq, waitlist: this.waitlist, married: this.married, ceremonyStep: this.ceremony?.step ?? null, restartNext: this.restartNext };
+    return { roles: this.roles, gold: this.gold, coupleSince: this.coupleSince, record: this.record, queue: this.queue, seq: this.seq, waitlist: this.waitlist, married: this.married, ceremonyStep: this.ceremony?.step ?? null, restartNext: this.restartNext, belly: this.belly };
   }
 
   restore(saved) {
@@ -401,6 +410,7 @@ export class Wedding {
     this.seq = Number(saved.seq) || 0;
     this.married = Number(saved.married) || 0;
     this.restartNext = !!saved.restartNext;
+    this.belly = this.roles.bride ? Math.min(this.bellyMax, Math.max(0, Math.floor(Number(saved.belly) || 0))) : 0;
     // Nghi thức đang dở thì làm lại từ đầu nghi thức đó.
     const step = saved.ceremonyStep;
     if (this.roles.groom && this.roles.bride && Number.isInteger(step) && step >= -1 && step < (this.ceremonyCfg.steps?.length ?? 0)) this.ceremony = { step, stepAt: this.now() };

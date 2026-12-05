@@ -207,6 +207,44 @@ test('đổi vai lúc động phòng: người mới vào phòng, ra phòng thì
   assert.equal(of('ritual').at(-1).restart, true);
 });
 
+test('ra khỏi phòng tân hôn thì cô dâu có bầu, bụng to dần, đổi cô dâu hay hủy hôn thì hết', () => {
+  const t = setup();
+  const { w, advance, who, of } = t;
+  const { seconds, enterMs, exitMs, bellyMax } = config.bridalChamber;
+  const chamberOnce = () => {
+    w.act(who('Vy'), 'bridal_chamber', { coins: 20 });
+    advance(enterMs + seconds * 1000);
+    advance(exitMs);
+  };
+  coupleAtStep(t, 0);
+  assert.equal(w.snapshot().belly, 0);
+  w.act(who('Vy'), 'bridal_chamber', { coins: 20 });
+  assert.equal(of('scene').at(-1).belly, 0);
+  advance(enterMs + seconds * 1000);
+  const exit = of('scene').at(-1);
+  assert.equal(exit.kind, 'chamber_exit');
+  assert.equal(exit.belly, 1);
+  advance(exitMs);
+  for (let i = 0; i < bellyMax + 1; i++) chamberOnce();
+  assert.equal(w.snapshot().belly, bellyMax);
+
+  // Đổi chú rể: cô dâu vẫn bầu. Mở lại server vẫn nhớ.
+  w.act(who('Nam'), 'steal_groom');
+  assert.equal(of('scene').at(-1).belly, bellyMax);
+  const again = new Wedding(config, { now: () => 0 });
+  again.restore(JSON.parse(JSON.stringify(w)));
+  assert.equal(again.belly, bellyMax);
+  advance(config.timing.stealMs);
+
+  w.act(who('My'), 'steal_bride');
+  assert.equal(of('scene').at(-1).belly, 0);
+  advance(config.timing.stealMs);
+  chamberOnce();
+  assert.equal(w.belly, 1);
+  w.act(who('Phá'), 'cancel_wedding');
+  assert.equal(w.belly, 0);
+});
+
 test('hủy hôn lúc động phòng thì ra khỏi phòng luôn', () => {
   const t = setup();
   const { w, advance, who, of } = t;

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Máy In Avatar</title>
+  <link rel="stylesheet" href="printer.css">
+</head>
+<body>
+  <header>
+    <h1>Máy in avatar</h1>
+    <p class="rule" id="rule">Quà từ 20 xu: tự in avatar người gửi</p>
+  </header>
+
+  <section class="status">
+    <span class="dot" id="dot"></span>
+    <span id="statusText">Chưa nối máy in</span>
+  </section>
+
+  <div class="buttons">
+    <button id="connect" class="primary">Nối máy in</button>
+    <button id="test">In thử</button>
+  </div>
+
+  <section class="preview">
+    <canvas id="preview" width="384" height="10"></canvas>
+    <p class="hint" id="previewHint">Ảnh sắp in hiện ở đây</p>
+  </section>
+
+  <h2>Hàng chờ</h2>
+  <ol class="jobs" id="jobs"></ol>
+
+  <script src="js/catprinter.js"></script>
+  <script src="js/printer.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "name": "boi-tinh-yeu",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bói Tình Yêu: gõ tên hai người, bấm Enter, trái tim hiện độ hợp nhau (%)",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/*.test.js",
+    "thu-qua": "node scripts/thu-qua.mjs",
+    "printer-window": "start \"\" msedge --app=http://127.0.0.1:3021/printer.html --window-size=420,760 --window-position=470,0 --user-data-dir=D:\\tiktok-cache\\boi-tinh-yeu-printer --enable-features=WebBluetoothNewPermissionsBackend --enable-experimental-web-platform-features --disable-component-update --no-first-run --no-default-browser-check --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling --disable-features=CalculateNativeWinOcclusion",
+    "window": "start \"\" msedge --app=http://127.0.0.1:3021/ --window-size=456,820 --window-position=0,0 --user-data-dir=D:\tiktok-cache\boi-tinh-yeu-window --disable-component-update --no-first-run --no-default-browser-check --autoplay-policy=no-user-gesture-required --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling --disable-features=CalculateNativeWinOcclusion"
+  },
+  "engines": {
+    "node": ">=22.9"
+  },
+  "dependencies": {
+    "tiktok-live-connector": "^2.5.0"
+  }
+}

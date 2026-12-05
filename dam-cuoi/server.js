@@ -24,6 +24,7 @@ const problems = [
   [whole(config.goalStepAfter ?? 5000, 1), 'goalStepAfter là khoảng cách mốc sau khi hết danh sách goals, số nguyên từ 1'],
   [whole(timing.claimMs, 500) && whole(timing.stealMs, 1000) && whole(timing.cancelMs, 1000), 'timing cần claimMs, stealMs, cancelMs (mili giây)'],
   [whole(config.bridalChamber?.seconds ?? 10, 1), 'bridalChamber.seconds là số giây động phòng mỗi lọ nước hoa, số nguyên từ 1'],
+  [[0, 1, 2, 3].includes(config.bridalChamber?.bellyMax ?? 3), 'bridalChamber.bellyMax là số nấc bụng bầu tối đa của cô dâu, từ 0 (tắt) tới 3'],
   [Object.values(config.chatCommands ?? {}).every((a) => ACTIONS.includes(a)), 'chatCommands: mỗi lệnh phải trỏ tới một action hợp lệ'],
 ].filter(([ok]) => !ok);
 if (problems.length) throw new Error(`config.json: ${problems.map(([, text]) => text).join('; ')}`);

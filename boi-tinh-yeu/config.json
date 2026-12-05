@@ -1,0 +1,12 @@
+{
+  "tiktokUsername": "tinh.tam.2000",
+  "port": 3021,
+  "print": {
+    "minCoins": 20,
+    "cooldownSeconds": 10,
+    "deviceName": "PD01",
+    "energy": 10000,
+    "density": 130,
+    "feedAfter": 2
+  }
+}

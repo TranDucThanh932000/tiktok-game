@@ -93,6 +93,35 @@ const pivot = (parent, pos) => {
 const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const lerp = (a, b, t) => a + (b - a) * t;
 
+// Bụng bầu của cô dâu: mỗi nấc (số lần động phòng) một cỡ. Phồng lên kiểu lò xo, nảy "boing" rồi mới đứng yên.
+const BELLY_SIZE = [0, 0.75, 1, 1.25];
+export function setBelly(c, level, instant = false) {
+  if (!c.belly) return;
+  const prev = c.bellyTarget;
+  c.bellyTarget = BELLY_SIZE[Math.max(0, Math.min(BELLY_SIZE.length - 1, level | 0))];
+  if (instant) {
+    c.bellyK = c.bellyTarget;
+    c.bellyV = 0;
+  } else if (c.bellyTarget === prev && prev > 0) c.bellyV = 4; // đã to hết cỡ: vẫn nảy một cái
+  applyBelly(c);
+}
+export function updateBelly(c, dt) {
+  if (!c.belly || (c.bellyV === 0 && c.bellyK === c.bellyTarget)) return;
+  const h = Math.min(dt, 0.05);
+  c.bellyV += ((c.bellyTarget - c.bellyK) * 90 - c.bellyV * 9) * h;
+  c.bellyK += c.bellyV * h;
+  if (Math.abs(c.bellyTarget - c.bellyK) < 0.002 && Math.abs(c.bellyV) < 0.01) {
+    c.bellyK = c.bellyTarget;
+    c.bellyV = 0;
+  }
+  applyBelly(c);
+}
+function applyBelly(c) {
+  const k = Math.max(0, c.bellyK);
+  c.belly.visible = k > 0.01;
+  c.belly.scale.setScalar(k);
+}
+
 export class Character {
   // kind: 'groom' | 'bride' | 'guest'; blank: nhân vật trống chờ người chơi.
   constructor(kind, { seed = Math.random() * 1e9, blank = false, scale = 1 } = {}) {
@@ -181,6 +210,13 @@ export class Character {
     }
 
     // Tay.
+    if (k === 'bride') {
+      this.belly = pivot(S, [0, 0.13, 0.05]);
+      mesh(this.belly, G.sphere, top, [0, 0, 0.04], [0.15, 0.15, 0.15]);
+      mesh(this.belly, G.ring, trim, [0, 0.03, 0.03], [0.14, 0.14, 0.25], [Math.PI / 2 + 0.25, 0, 0]);
+      this.bellyK = this.bellyTarget = this.bellyV = 0;
+      this.belly.visible = false;
+    }
     const arms = [];
     const sleeve = k === 'bride' && !aoDai ? skin : top;
     for (const side of [1, -1]) {
@@ -269,6 +305,10 @@ export class Character {
     this.animT = 0;
   }
 
+  setBelly(level, instant) {
+    setBelly(this, level, instant);
+  }
+
   setFace(face) {
     this.face = face;
     const dizzy = face === 'dizzy';
@@ -353,6 +393,7 @@ export class Character {
     }
 
     this.pose(dt);
+    updateBelly(this, dt);
   }
 
   pose(dt) {

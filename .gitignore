@@ -1,3 +1,57 @@
 node_modules/
 .env
 moderation.log
+
+# Edge/Chromium profile data (user-data-dir) — contains history/tokens, never commit
+/boc-dien-thoai/Ad Blocking
+/boc-dien-thoai/Breadcrumbs
+/boc-dien-thoai/BrowserMetrics
+/boc-dien-thoai/BrowserMetrics-spare.pma
+/boc-dien-thoai/component_crx_cache
+/boc-dien-thoai/Crashpad
+/boc-dien-thoai/CrashpadMetrics-active.pma
+/boc-dien-thoai/Default
+/boc-dien-thoai/EdgeOptimizationGuideModelsManifest
+/boc-dien-thoai/extensions_crx_cache
+/boc-dien-thoai/FirstLaunchAfterInstallation
+/boc-dien-thoai/GPUPersistentCache
+/boc-dien-thoai/Last Browser
+/boc-dien-thoai/Last Version
+/boc-dien-thoai/Local State
+/boc-dien-thoai/MamCache.json
+/boc-dien-thoai/MamLog.txt
+/boc-dien-thoai/Nurturing
+/boc-dien-thoai/Safe Browsing
+/boc-dien-thoai/ShaderCache
+/boc-dien-thoai/SmartScreen
+/boc-dien-thoai/Variations
+/boc-dien-thoai/VariationsRuntimeSeedV2
+/boc-dien-thoai/VariationsSafeSeedV2
+/boc-dien-thoai/VariationsSeedV2
+/boc-dien-thoai/vi-VN-3-0.bdic
+/boi-tinh-yeu/Ad Blocking
+/boi-tinh-yeu/Breadcrumbs
+/boi-tinh-yeu/BrowserMetrics
+/boi-tinh-yeu/BrowserMetrics-spare.pma
+/boi-tinh-yeu/component_crx_cache
+/boi-tinh-yeu/Crashpad
+/boi-tinh-yeu/CrashpadMetrics-active.pma
+/boi-tinh-yeu/Default
+/boi-tinh-yeu/EdgeOptimizationGuideModelsManifest
+/boi-tinh-yeu/extensions_crx_cache
+/boi-tinh-yeu/FirstLaunchAfterInstallation
+/boi-tinh-yeu/GPUPersistentCache
+/boi-tinh-yeu/Last Browser
+/boi-tinh-yeu/Last Version
+/boi-tinh-yeu/Local State
+/boi-tinh-yeu/MamCache.json
+/boi-tinh-yeu/MamLog.txt
+/boi-tinh-yeu/Nurturing
+/boi-tinh-yeu/Safe Browsing
+/boi-tinh-yeu/ShaderCache
+/boi-tinh-yeu/SmartScreen
+/boi-tinh-yeu/Variations
+/boi-tinh-yeu/VariationsRuntimeSeedV2
+/boi-tinh-yeu/VariationsSafeSeedV2
+/boi-tinh-yeu/VariationsSeedV2
+/boi-tinh-yeu/vi-VN-3-0.bdic

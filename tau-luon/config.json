@@ -1,0 +1,36 @@
+{
+  "tiktokUsername": "tranducthanh932000",
+  "port": 3022,
+  "parkName": "THRILL PARK",
+  "station": "A",
+  "joinWords": [],
+  "leaveWords": ["leave", "bye", "exit"],
+  "maxQueue": 400,
+  "train": { "seatsPerCar": 4, "minCars": 3, "maxCars": 8 },
+  "timing": {
+    "serveSeconds": 3.4,
+    "boardingMaxSeconds": 150,
+    "emptyLineSeconds": 18,
+    "finalCallSeconds": 15,
+    "testRunSeconds": 75,
+    "dispatchSeconds": 11,
+    "rideSeconds": 28,
+    "photoSeconds": 10,
+    "nextSeconds": 6
+  },
+  "vip": [
+    { "coins": 1, "label": "VIP", "hat": "cap" },
+    { "coins": 10, "label": "VIP+", "hat": "party" },
+    { "coins": 30, "label": "GOLD VIP", "hat": "crown" },
+    { "coins": 99, "label": "ROYAL VIP", "hat": "crown", "cape": true, "fireworks": true }
+  ],
+  "social": { "thankEverySeconds": 12 },
+  "announcements": { "idleMinSeconds": 45, "idleMaxSeconds": 80 },
+  "voices": {
+    "pa": { "voice": "en-US-AriaNeural", "rate": "-6%", "pitch": "+0Hz" },
+    "attendant": { "voice": "en-US-JennyNeural", "rate": "+4%", "pitch": "+0Hz" },
+    "station": { "voice": "en-US-GuyNeural", "rate": "+2%", "pitch": "+0Hz" }
+  },
+  "tts": { "enabled": true, "python": "python", "browserFallback": true },
+  "audio": { "music": 0.5, "ambience": 0.6, "sfx": 0.8, "voice": 1, "loudspeaker": 1 }
+}

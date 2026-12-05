@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { Character, hashSeed } from './character.js';
+import { Character, hashSeed, setBelly, updateBelly } from './character.js';
 
 const MOCAP = Object.fromEntries(
   ['idle', 'idle2', 'walk', 'cheer', 'clap', 'wave', 'drink', 'laugh', 'talk1', 'talk2', 'talk3', 'moderate', 'presentL', 'presentR', 'sit', 'sit2', 'sit3', 'sitClap', 'sitCheer'].map((k) => [k, k]),
@@ -208,6 +208,7 @@ const veilGeo = new THREE.CylinderGeometry(0.09, 0.32, 1, 24, 1, true, Math.PI *
 const tiaraMat = new THREE.MeshStandardMaterial({ color: '#f6d36b', metalness: 0.9, roughness: 0.25, emissive: '#3a2a08' });
 const pearlMat = new THREE.MeshStandardMaterial({ color: '#ffffff', metalness: 0.2, roughness: 0.15, emissive: '#2a2a2a' });
 const ghostMat = new THREE.MeshStandardMaterial({ color: '#ff9fbc', transparent: true, opacity: 0.5, depthWrite: false, emissive: '#ff4f86', emissiveIntensity: 0.45 });
+const bellyGeo = new THREE.SphereGeometry(1, 28, 20);
 
 // ---------------------------------------------------------------- Nhân vật
 
@@ -304,6 +305,21 @@ export class HumanCharacter {
     gown.scale.set(1, waist, 1);
     this.frame.add(gown);
     this.gown = gown;
+    // Bụng bầu (ẩn tới khi động phòng xong): bám xương sống để cúi lạy thì bụng cúi theo, cùng chất vải với váy.
+    const spine = this.bones.Spine;
+    if (spine) {
+      const at = spine.getWorldPosition(new THREE.Vector3()).applyMatrix4(new THREE.Matrix4().copy(this.frame.matrixWorld).invert());
+      this.belly = new THREE.Group();
+      this.belly.position.set(-at.x, waist + 0.04 - at.y, 0.03 - at.z);
+      const bump = new THREE.Mesh(bellyGeo, gownMat);
+      bump.position.z = 0.05;
+      bump.scale.set(0.15, 0.16, 0.14);
+      bump.castShadow = true;
+      this.belly.add(bump);
+      this.belly.visible = false;
+      this.bellyK = this.bellyTarget = this.bellyV = 0;
+      this.anchor('Spine').add(this.belly);
+    }
     // Khăn voan và vương miện bám theo đầu.
     const head = this.anchor('Head');
     const veil = new THREE.Mesh(veilGeo, veilMat);
@@ -421,6 +437,10 @@ export class HumanCharacter {
 
   setFace() {}
 
+  setBelly(level, instant) {
+    setBelly(this, level, instant);
+  }
+
   faceYaw(yaw) {
     this.targetYaw = yaw;
   }
@@ -508,6 +528,7 @@ export class HumanCharacter {
     // Nắm tay quanh micro: gập các đốt ngón (trừ ngón cái).
     if (this.fist) for (const b of this.fist) b.quaternion.copy(this.restLocal.get(b)).multiply(this.fistQ ?? FIST);
     if (this.micObj) this.aimMic();
+    updateBelly(this, dt);
   }
 
   retarget() {

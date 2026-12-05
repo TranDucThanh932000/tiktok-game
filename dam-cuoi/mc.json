@@ -158,10 +158,10 @@
     "nam: {ten} xịt thêm nước hoa, cô dâu chú rể chưa muốn ra đâu!"
   ],
   "chamber_exit": [
-    ["nam: Cửa phòng tân hôn đã mở!", "nu: Mời {chure} và {codau} quay lại lễ đường nào!"],
-    "nu: Cô dâu chú rể bước ra rồi, ai cũng tươi như hoa!",
-    ["nu: Ơ, sao cô dâu {codau} đỏ mặt thế kia?", "nam: Thôi, mời đôi uyên ương quay lại sân khấu làm lễ tiếp!"],
-    ["nam: Chú rể {chure} ra rồi kìa, cười tít cả mắt!", "nu: Mời hai bạn quay lại lễ đường nhé!"]
+    ["nam: Cửa phòng tân hôn đã mở!", "nu: Ơ kìa, sao bụng cô dâu {codau} to tròn thế kia?"],
+    ["nu: Cô dâu chú rể bước ra rồi!", "nam: Trời ơi, mới vào phòng một lúc mà cô dâu {codau} đã có bầu rồi!"],
+    ["nu: Ơ, sao cô dâu {codau} đỏ mặt thế kia?", "nam: Bụng còn to lên nữa! Chú rể {chure} nhanh thật đấy!"],
+    ["nam: Chú rể {chure} ra rồi kìa, cười tít cả mắt!", "nu: Cô dâu {codau} thì bụng to như sắp sinh rồi, chúc mừng hai bạn!"]
   ],
   "chamber_need": [
     "nam: Cảm ơn {ten}! Nhưng phải đủ cô dâu chú rể mới động phòng được nhé!",

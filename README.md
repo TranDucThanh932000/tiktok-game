@@ -1,5 +1,35 @@
 # tiktok-game
 
+## Thrill Park — công viên tàu lượn, giọng tiếng Anh của Microsoft
+
+Chạy [start.bat của game](tau-luon/start.bat). Nó mở game tại <http://127.0.0.1:3022> và [bảng điều khiển](http://127.0.0.1:3022/panel.html).
+
+- Vào phòng live là tự xếp hàng (comment để đi lại chuyến sau), tặng quà bất kỳ là vào làn VIP (soát vé trước, ngồi gần đầu tàu; tặng thêm thì đổi ghế lên trước). Màn hình không hiện quà. Mỗi người được gọi tên và hiện vé riêng, đủ khách thì tàu chạy qua dốc, vòng nhào lộn, về ga chụp ảnh và vinh danh 3 ghế đầu. Mỗi chuyến một tàu khác, sưu tầm 12 con dấu. Chữ trên màn hình bằng tiếng Anh.
+- Giọng tiếng Anh miễn phí của Microsoft Edge qua gói Python `edge-tts` (`start.bat` tự cài): loa phát thanh có chuông và vọng như loa phường, nhân viên quầy nói trực tiếp, người điều khiển tàu nói qua loa sân ga, đan xen nhau.
+- Hình và âm thanh khác đều vẽ, tổng hợp bằng code. `npm test` chạy test logic.
+
+Xem [luật chơi, giọng đọc và cấu hình](tau-luon/README.md).
+
+## Bói Tình Yêu — gõ hai tên, tim hiện % hợp nhau
+
+Chạy [start.bat của game](boi-tinh-yeu/start.bat). Nó mở game tại <http://127.0.0.1:3021>.
+
+- Gõ tên mình và người ấy rồi bấm Enter: nước trong tim dâng tới số %, kèm câu phán. Cùng hai tên luôn ra cùng số.
+- Quà trên LIVE được ghi log (tên người gửi + tên quà) ở cửa sổ server và tab Console (F12) của trang game; không đổi kết quả.
+- Quà từ 20 xu: máy in nhiệt Bluetooth PD01 tự in avatar người gửi (cửa sổ "Máy in avatar", nối qua Web Bluetooth của Edge).
+
+Xem [hướng dẫn](boi-tinh-yeu/README.md).
+
+## Bốc Điện Thoại — gõ tên hoặc quà 1 xu, bốc máy ngẫu nhiên
+
+Chạy [start.bat của game](boc-dien-thoai/start.bat). Nó mở game tại <http://127.0.0.1:3020>.
+
+- Gõ tên rồi bấm Enter, hoặc người xem gửi quà 1 xu: tên lên đầu danh sách kèm mèo con và một chiếc điện thoại ngẫu nhiên (46 máy, có cả Nokia cục gạch).
+- Combo quà của cùng một người trong 10 giây chỉ tính một lần (đổi trong `config.json`).
+- Ctrl+Z bỏ tên mới nhất, nhấp đúp để xóa một dòng, Ctrl+Shift+X để xóa hết. `npm run thu-qua -- "Tên"` để thử quà không cần live.
+
+Xem [hướng dẫn](boc-dien-thoai/README.md).
+
 ## Sân Khấu Có Duyên — game ghép đôi 3D
 
 Chạy [start.bat của game](san-khau-co-duyen/start.bat). Nó mở game tại <http://127.0.0.1:3130> và [bảng điều khiển](http://127.0.0.1:3130/panel.html).

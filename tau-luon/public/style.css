@@ -1,0 +1,139 @@
+:root {
+  --accent: #e63946;
+  --navy: #111a2e;
+  --navy-2: #1c2742;
+  --gold: #ffc93c;
+  --gold-2: #f39c12;
+  --ink: #1b2236;
+  --font: "Be Vietnam Pro", system-ui, sans-serif;
+  --hand: "Itim", "Be Vietnam Pro", sans-serif;
+}
+
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1020; }
+[hidden] { display: none !important; }
+
+#stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0 0; overflow: hidden; font-family: var(--font); font-weight: 700; color: var(--ink); background: #86c8ec; user-select: none; }
+#stage > * { position: absolute; }
+#world { left: 0; top: 0; width: 1080px; height: 1920px; }
+.ava { flex: none; border-radius: 50%; object-fit: cover; background: #7a86a8; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-style: normal; }
+
+/* ---------- Bảng giờ tàu ---------- */
+#board { left: 24px; top: 22px; width: 1032px; box-sizing: border-box; padding: 16px 26px 18px 34px; border-radius: 28px; background: linear-gradient(180deg, #172238, #0d1424); border: 4px solid #26324f; box-shadow: 0 10px 0 rgba(0, 0, 0, .28), inset 10px 0 0 var(--accent); color: #fff; }
+#board .row { display: flex; align-items: center; gap: 18px; }
+#board .state { display: inline-flex; align-items: center; gap: 12px; font-size: 26px; letter-spacing: 2px; color: #3ddc84; }
+#board .state::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: currentColor; box-shadow: 0 0 12px currentColor; }
+#board .state.final { color: #ffb020; animation: blink 0.8s steps(2, start) infinite; }
+#board .state.dispatch, #board .state.ride { color: #ff4d6d; }
+#board .state.photo { color: #5cc8ff; }
+#board .state.next { color: #c792ff; }
+#board .state.test { color: #9aa4bd; }
+#board .meta { margin-left: auto; display: flex; gap: 22px; font-size: 22px; letter-spacing: 2px; color: #9fb0d6; }
+#board .meta span:empty { display: none; }
+#flaps { display: flex; gap: 6px; margin: 12px 0 14px; height: 78px; }
+.flap { position: relative; width: 58px; height: 78px; border-radius: 9px; background: linear-gradient(180deg, #232d45 0 49%, #1a2338 51% 100%); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .35); display: flex; align-items: center; justify-content: center; font-size: 54px; line-height: 1; color: #f5f7ff; }
+.flap::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: rgba(0, 0, 0, .55); }
+.flap.space { background: transparent; box-shadow: none; width: 26px; }
+.flap.space::after { display: none; }
+.flap.turn { animation: flip .08s linear; }
+#board .label { font-size: 22px; letter-spacing: 1.5px; color: #9fb0d6; white-space: nowrap; }
+#board .label b { color: #fff; font-size: 30px; margin-left: 6px; font-variant-numeric: tabular-nums; }
+#board .bar { flex: 1; height: 16px; border-radius: 8px; background: #26324f; overflow: hidden; }
+#bar-fill { height: 100%; width: 0; border-radius: 8px; background: linear-gradient(90deg, var(--accent), #ffd166); transition: width .5s; }
+
+/* ---------- Thanh loa phát thanh ---------- */
+#pa { left: 24px; top: 268px; width: 1032px; min-height: 66px; box-sizing: border-box; padding: 10px 28px 10px 14px; border-radius: 34px; background: rgba(13, 20, 36, .9); color: #fff; display: flex; align-items: center; gap: 16px; font-size: 29px; line-height: 1.25; animation: slide-down .3s ease-out; box-shadow: 0 6px 0 rgba(0, 0, 0, .2); }
+#pa .icon { flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--gold); display: flex; align-items: center; justify-content: center; gap: 4px; }
+#pa .icon i { width: 6px; height: 18px; border-radius: 3px; background: #3a2600; animation: eq .5s ease-in-out infinite alternate; }
+#pa .icon i:nth-child(2) { animation-delay: .15s; height: 26px; }
+#pa .icon i:nth-child(3) { animation-delay: .3s; }
+#pa.station .icon { background: #ff6b6b; }
+#pa.station .icon i { background: #3d0000; }
+
+/* ---------- Thông báo nhỏ ---------- */
+#toasts { left: 0; top: 352px; width: 1080px; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; }
+.toast { display: flex; align-items: center; gap: 14px; padding: 8px 26px 8px 8px; border-radius: 40px; background: #fff7d6; border: 4px solid var(--gold); box-shadow: 0 6px 0 rgba(0, 0, 0, .22); font-size: 30px; white-space: nowrap; animation: pop-in .35s cubic-bezier(.2, 1.6, .4, 1), fade-out .4s ease-in 2.8s forwards; }
+.toast .ava { width: 60px; height: 60px; font-size: 28px; }
+.toast .name { max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
+.toast em { font-style: normal; color: #c2410c; }
+.toast.follow { background: #ffe4ef; border-color: #ff5fa2; }
+.toast.share { background: #e3f6ff; border-color: #3fb5ff; }
+.toast.full { background: #ffe3e3; border-color: #ff6b6b; padding-left: 26px; }
+
+/* ---------- Bong bóng lời nhân viên: phía trên đầu cô, không che đoàn tàu ---------- */
+#bubble { left: 540px; top: 714px; width: max-content; max-width: 660px; padding: 14px 26px; border-radius: 26px; background: #fff; border: 4px solid var(--ink); font-size: 30px; line-height: 1.2; text-align: center; box-shadow: 0 6px 0 rgba(0, 0, 0, .2); transform: translateX(-50%); animation: bubble-in .25s ease-out; }
+#bubble::after { content: ""; position: absolute; left: 50%; bottom: -24px; transform: translateX(-50%); border: 14px solid transparent; border-top: 22px solid var(--ink); border-bottom: 0; }
+
+/* ---------- Banner lớn ---------- */
+#banner { left: 0; top: 470px; width: 1080px; text-align: center; pointer-events: none; animation: banner-in .5s cubic-bezier(.2, 1.4, .4, 1); }
+#banner .tag { display: inline-block; padding: 8px 30px; border-radius: 30px; background: var(--accent); color: #fff; font-size: 34px; letter-spacing: 3px; box-shadow: 0 6px 0 rgba(0, 0, 0, .25); }
+#banner .big { margin-top: 10px; font-size: 118px; line-height: 1; color: #fff; letter-spacing: 2px; -webkit-text-stroke: 10px var(--navy); paint-order: stroke fill; text-shadow: 0 10px 0 rgba(0, 0, 0, .25); }
+#banner .sub { margin-top: 12px; font-size: 40px; color: #fff; -webkit-text-stroke: 6px var(--navy); paint-order: stroke fill; }
+#banner.final .tag { background: #ff9f1c; animation: blink 0.8s steps(2, start) infinite; }
+
+/* ---------- Vé / VIP PASS ---------- */
+#ticket { left: 70px; top: 372px; width: 940px; display: flex; border-radius: 30px; overflow: hidden; background: #fffdf7; box-shadow: 0 14px 0 rgba(0, 0, 0, .25), 0 0 0 5px rgba(255, 255, 255, .8); animation: ticket-in .45s cubic-bezier(.2, 1.4, .4, 1); }
+#ticket.out { animation: ticket-out .35s ease-in forwards; }
+#ticket .main { flex: 1; display: flex; flex-direction: column; }
+#ticket .head { display: flex; align-items: center; justify-content: space-between; padding: 14px 30px; background: var(--accent); color: #fff; font-size: 34px; letter-spacing: 3px; }
+#ticket .body { display: flex; align-items: center; gap: 30px; padding: 22px 30px 26px; }
+#ticket .ava { width: 188px; height: 188px; border: 8px solid var(--accent); box-sizing: border-box; font-size: 80px; }
+#ticket .info { min-width: 0; flex: 1; }
+#ticket .k { font-size: 20px; letter-spacing: 2px; color: #8a90a6; }
+#ticket .v { font-size: 46px; line-height: 1.15; margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ticket .v.ride { color: var(--accent); }
+#ticket .stub { position: relative; width: 250px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: #fde8ec; border-left: 5px dashed #e6c2c9; }
+#ticket .seat { font-size: 26px; letter-spacing: 2px; color: #8a90a6; }
+#ticket .seat b { display: block; text-align: center; font-size: 64px; letter-spacing: 0; color: var(--ink); }
+#ticket .front { padding: 4px 14px; border-radius: 16px; background: var(--accent); color: #fff; font-size: 22px; letter-spacing: 1px; }
+#ticket .stamp { position: absolute; left: 22px; top: 60px; padding: 6px 14px; border: 6px solid #d62828; border-radius: 14px; color: #d62828; font-size: 38px; letter-spacing: 3px; transform: rotate(-16deg) scale(2.4); opacity: 0; animation: stamp .3s .55s cubic-bezier(.3, 1.6, .5, 1) forwards; background: rgba(255, 255, 255, .55); }
+#ticket .barcode { width: 190px; height: 46px; background: repeating-linear-gradient(90deg, var(--ink) 0 3px, transparent 3px 6px, var(--ink) 6px 7px, transparent 7px 11px, var(--ink) 11px 15px, transparent 15px 17px); opacity: .8; }
+#ticket.vip { background: #fffaf0; box-shadow: 0 14px 0 rgba(0, 0, 0, .25), 0 0 0 5px var(--gold), 0 0 60px rgba(255, 201, 60, .8); }
+#ticket.vip .head { background: linear-gradient(90deg, #b8860b, #ffd54a, #b8860b); color: #3a2600; }
+#ticket.vip .ava { border-color: var(--gold); }
+#ticket.vip .stub { background: #fff1c9; border-left-color: #e9c46a; }
+#ticket.vip .front { background: #b8860b; }
+#ticket .tier { padding: 4px 16px; border-radius: 18px; background: #3a2600; color: var(--gold); font-size: 24px; letter-spacing: 1px; }
+
+/* ---------- Hộ chiếu con dấu ---------- */
+#passport { left: 24px; bottom: 22px; width: 1032px; box-sizing: border-box; padding: 14px 24px; border-radius: 28px; background: rgba(13, 20, 36, .92); color: #fff; display: flex; align-items: center; gap: 18px; animation: slide-up .35s ease-out; }
+#passport .title { display: flex; flex-direction: column; font-size: 22px; letter-spacing: 2px; color: #9fb0d6; white-space: nowrap; }
+#passport .title b { font-size: 38px; color: #fff; letter-spacing: 0; }
+#passport .stamps { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; }
+.stampdot { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; font-family: "Segoe UI Emoji", sans-serif; background: #26324f; border: 3px dashed #3c4a6e; box-sizing: border-box; filter: grayscale(1); opacity: .45; }
+.stampdot.got { background: #fff; border: 3px solid #ffd166; filter: none; opacity: 1; }
+.stampdot.fresh { transform: scale(1.25); border-color: #ff4d6d; box-shadow: 0 0 0 4px rgba(255, 77, 109, .35); animation: dot-pop .5s .3s cubic-bezier(.3, 1.6, .5, 1) both; }
+#passport .new { padding: 6px 14px; border-radius: 16px; background: #ff4d6d; font-size: 22px; letter-spacing: 1px; white-space: nowrap; }
+
+/* ---------- Ảnh chuyến đi ---------- */
+#photo { left: 0; top: 344px; width: 1080px; height: 1000px; display: flex; flex-direction: column; align-items: center; gap: 26px; padding-top: 30px; box-sizing: border-box; background: radial-gradient(ellipse at center, rgba(10, 14, 28, .55), rgba(10, 14, 28, .82)); animation: fade-in .4s ease-out; }
+#pa, #toasts, #banner { z-index: 2; }
+#photo .polaroid { padding: 22px 22px 16px; background: #fff; border-radius: 10px; box-shadow: 0 20px 50px rgba(0, 0, 0, .45); transform: rotate(-2.2deg); animation: polaroid-in .6s cubic-bezier(.2, 1.3, .4, 1); }
+#photo-canvas { display: block; width: 840px; height: 560px; border-radius: 4px; background: #222; }
+#photo-caption { margin-top: 12px; font-family: var(--hand); font-weight: 400; font-size: 38px; text-align: center; color: #333; }
+#top-riders { display: flex; gap: 16px; }
+.top { display: flex; align-items: center; gap: 12px; padding: 8px 22px 8px 8px; border-radius: 40px; background: #fff; box-shadow: 0 6px 0 rgba(0, 0, 0, .25); font-size: 28px; animation: pop-in .4s cubic-bezier(.2, 1.6, .4, 1) both; }
+.top .medal { font-family: "Segoe UI Emoji", sans-serif; font-size: 38px; }
+.top .ava { width: 58px; height: 58px; font-size: 26px; }
+.top .name { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top small { display: block; font-size: 18px; color: #8a90a6; letter-spacing: 1px; }
+.top:nth-child(2) { animation-delay: .15s; }
+.top:nth-child(3) { animation-delay: .3s; }
+
+#status { left: 24px; top: 0; padding: 2px 14px; border-radius: 0 0 12px 12px; background: rgba(13, 20, 36, .8); color: #ffd166; font-size: 18px; }
+#sound-hint { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 24px 40px; border-radius: 30px; background: rgba(13, 20, 36, .9); color: #fff; font-size: 40px; cursor: pointer; }
+
+@keyframes blink { to { visibility: hidden; } }
+@keyframes eq { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+@keyframes flip { from { transform: scaleY(.15); } to { transform: scaleY(1); } }
+@keyframes slide-down { from { transform: translateY(-30px); opacity: 0; } }
+@keyframes slide-up { from { transform: translateY(40px); opacity: 0; } }
+@keyframes pop-in { from { transform: scale(.4); opacity: 0; } }
+@keyframes bubble-in { from { transform: translateX(-50%) scale(.5); opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; transform: translateY(-10px); } }
+@keyframes banner-in { from { transform: scale(.3) rotate(-6deg); opacity: 0; } }
+@keyframes ticket-in { from { transform: translateY(-60px) scale(.6) rotate(-4deg); opacity: 0; } }
+@keyframes ticket-out { to { transform: translateY(360px) scale(.25); opacity: 0; } }
+@keyframes stamp { to { transform: rotate(-16deg) scale(1); opacity: 1; } }
+@keyframes dot-pop { from { transform: scale(2.6); opacity: 0; } to { transform: scale(1.25); opacity: 1; } }
+@keyframes polaroid-in { from { transform: translateY(80px) rotate(8deg) scale(.7); opacity: 0; } }
