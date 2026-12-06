@@ -1,9 +1,12 @@
 import Link from 'next/link';
 import { logout } from '@/app/actions';
 
-export default function TopNav({ current }: { current: 'game' | 'numerology' | 'dashboard' }) {
+export default function TopNav({ current }: { current: 'game' | 'numerology' | 'dashboard' | 'connect' }) {
   return (
     <nav className="topnav">
+      <Link href="/ket-noi" className={current === 'connect' ? 'active' : ''}>
+        📡 Kết nối LIVE
+      </Link>
       <Link href="/" className={current === 'game' ? 'active' : ''}>
         ♥ Bói tình yêu
       </Link>

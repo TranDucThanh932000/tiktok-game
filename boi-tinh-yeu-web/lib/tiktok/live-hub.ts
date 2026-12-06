@@ -1,8 +1,9 @@
 import { commentOf, createGiftNormalizer, type CommentEvent, type GiftEvent } from './gifts';
 
-// Một kết nối TikTok LIVE dùng chung cho mọi tab dashboard. Server không lưu quà: quà chỉ được đẩy
-// thẳng tới các tab đang mở, tab mở sau (hoặc F5) bắt đầu với danh sách trống.
-// Kết nối mở khi có tab đầu tiên và đóng sau IDLE_MS nếu không còn tab nào.
+// Một kết nối TikTok LIVE dùng chung cho mọi trang (dashboard, chế độ tự động, màn Kết nối LIVE).
+// Kênh được nhập ở màn Kết nối LIVE và chỉ nhớ trong bộ nhớ server (khởi động lại server thì nhập lại).
+// Server không lưu quà/bình luận: chỉ đẩy thẳng tới các trang đang mở.
+// Kết nối mở khi có kênh và có trang đang nghe, đóng sau IDLE_MS nếu không còn trang nào.
 
 export type LiveStatus = {
   state: 'off' | 'waiting' | 'connected' | 'error';
@@ -24,7 +25,8 @@ const RETRY_MS = 30_000;
 
 class LiveHub {
   private listeners = new Set<Listener>();
-  private status: LiveStatus = { state: 'off', text: 'Chưa kết nối', username: '' };
+  private channel = '';
+  private status: LiveStatus = { state: 'off', text: 'Chưa nhập kênh TikTok', username: '' };
   private conn: any = null;
   private session = 0;
   private abort: AbortController | null = null;
@@ -39,12 +41,28 @@ class LiveHub {
     this.listeners.add(listener);
     clearTimeout(this.idleTimer);
     listener({ type: 'status', status: this.status });
-    if (!this.conn) void this.start();
+    if (this.channel && !this.conn) void this.start();
     return () => {
       if (!this.listeners.delete(listener) || this.listeners.size) return;
       clearTimeout(this.idleTimer);
-      this.idleTimer = setTimeout(() => void this.stop(), IDLE_MS);
+      this.idleTimer = setTimeout(() => void this.stop('Tạm ngắt vì không còn trang nào mở'), IDLE_MS);
     };
+  }
+
+  get currentChannel(): string {
+    return this.channel;
+  }
+
+  // Đổi kênh: ngắt kết nối cũ và nối kênh mới ngay. Chuỗi rỗng = ngắt hẳn.
+  async setChannel(channel: string) {
+    if (channel === this.channel && (this.conn || !channel)) return;
+    await this.stop(channel ? '' : 'Đã ngắt kết nối', true);
+    this.channel = channel;
+    this.roomId = '';
+    this.normalizer.reset();
+    this.seen.clear();
+    if (channel) void this.start();
+    else this.setStatus('off', 'Chưa nhập kênh TikTok');
   }
 
   publishGift(gift: GiftEvent) {
@@ -80,16 +98,14 @@ class LiveHub {
   }
 
   private username() {
-    return (process.env.TIKTOK_USERNAME ?? '').trim().replace(/^@/, '');
+    return this.channel;
   }
 
   private async start() {
     const username = this.username();
-    if (!username) {
-      this.setStatus('error', 'Chưa đặt TIKTOK_USERNAME trong file .env');
-      return;
-    }
+    if (!username) return;
     const session = ++this.session;
+    this.setStatus('waiting', `Đang kết nối @${username}...`);
     const { TikTokLiveConnection, WebcastEvent, ControlEvent } = await import('tiktok-live-connector');
     if (session !== this.session) return;
 
@@ -137,7 +153,7 @@ class LiveHub {
     this.busy = true;
     try {
       this.setStatus('waiting', `Đang chờ @${username} lên live...`);
-      await conn.waitUntilLive(30, this.abort?.signal);
+      await conn.waitUntilLive(15, this.abort?.signal);
       if (session !== this.session) return;
       const state = await conn.connect();
       if (session !== this.session) return;
@@ -154,16 +170,21 @@ class LiveHub {
     }
   }
 
-  private async stop() {
-    if (this.listeners.size) return;
+  // force: ngắt kể cả khi còn trang đang nghe (đổi kênh). text rỗng = không báo trạng thái.
+  private async stop(text: string, force = false) {
+    if (this.listeners.size && !force) return;
     this.session++;
     clearTimeout(this.retryTimer);
+    clearTimeout(this.idleTimer);
     this.abort?.abort();
     const conn = this.conn;
     this.conn = null;
     this.busy = false;
-    this.status = { state: 'off', text: 'Đã ngắt kết nối vì không còn ai mở dashboard', username: this.username() };
-    console.log(`[TikTok] ${this.status.text}`);
+    if (text) {
+      this.status = { state: 'off', text, username: this.username() };
+      console.log(`[TikTok] ${text}`);
+      this.broadcast({ type: 'status', status: this.status });
+    }
     try {
       if (conn?.isConnected) await conn.disconnect();
     } catch (err) {
@@ -173,5 +194,5 @@ class LiveHub {
 }
 
 // Giữ một hub duy nhất qua các lần hot-reload khi chạy dev.
-const globalForHub = globalThis as unknown as { __btvLiveHub?: LiveHub };
-export const liveHub = (globalForHub.__btvLiveHub ??= new LiveHub());
+const globalForHub = globalThis as unknown as { __btvLiveHubV2?: LiveHub };
+export const liveHub = (globalForHub.__btvLiveHubV2 ??= new LiveHub());

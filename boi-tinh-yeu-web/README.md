@@ -7,6 +7,14 @@ Nhập tên của bạn và tên crush, trái tim đổ đầy tới số **%** 
 - Hiệu ứng: tim đập kèm tiếng "thình thịch" lúc đang đo, tiếng "ting" khi ra kết quả, tim bay lên, từ **90%** trở lên có pháo hoa. Nút 🔊 ở góc để tắt/bật tiếng.
 - Dưới game có **Vừa bói** (8 cặp gần nhất) và **Cặp hợp nhất** (top 5 theo %), bấm vào một cặp để xem lại. Chỉ lưu trên trang, F5 là mất.
 
+### Kết nối LIVE
+
+Màn **📡 Kết nối LIVE** (`/ket-noi`): nhập tên kênh TikTok (`tinh.tam.2000`, `@tinh.tam.2000` hoặc dán link `tiktok.com/@.../live`) rồi bấm **Kết nối**.
+- Kênh chưa LIVE thì server tự chờ, 15 giây kiểm tra một lần, lên LIVE là tự nối. Trạng thái hiện ngay trên màn (vàng: đang chờ, xanh: đã kết nối, đỏ: chưa kết nối/lỗi).
+- Đã kết nối thì có nút vào thẳng Bói tình yêu hoặc Dashboard quà. Nút **Ngắt** để bỏ kênh.
+- Kênh chỉ nhớ trong bộ nhớ server: khởi động lại server thì vào màn này bấm Kết nối lại (ô nhập được điền sẵn kênh lần trước).
+- Chế độ tự động, dashboard quà đều dùng chung kết nối này. Chưa nhập kênh thì khung tự động báo "Chưa nhập kênh TikTok → Kết nối LIVE".
+
 ### Chế độ tự động (đọc bình luận LIVE)
 
 Tích ô **Tự động đọc bình luận LIVE** trên trang Bói tình yêu. Trang chuyển sang **khung LIVE dọc 9:16**:
@@ -14,7 +22,7 @@ Tích ô **Tự động đọc bình luận LIVE** trên trang Bói tình yêu. 
 - Thanh điều hướng, lịch sử và nút bấm được ẩn. Trang không cuộn, chỉ vùng kết quả cuộn bên trong khung.
 - Mở cửa sổ 9:16 riêng để đưa vào LIVE Studio/OBS: `npm.cmd run window` (sau khi `npm.cmd start`). Lần đầu cần đăng nhập trong cửa sổ đó.
 
-Trang nối vào LIVE của `TIKTOK_USERNAME`, đọc bình luận, tự điền vào ô tên và tự bói lần lượt từng người trong hàng chờ (có avatar, số thứ tự, loại bói, số xu).
+Trang nối vào LIVE của kênh đã nhập ở màn **Kết nối LIVE**, đọc bình luận, tự điền vào ô tên và tự bói lần lượt từng người trong hàng chờ (có avatar, số thứ tự, loại bói, số xu).
 
 - **Cú pháp bình luận:**
   - Bói tên: `Tên 1 + Tên 2`. Ở giữa dùng dấu nào cũng được (`+ - x , . / & ❤ 😍 <3`, chữ `và`). Màn hình chỉ ghi hướng dẫn `Tên 1 + Tên 2`.
@@ -61,7 +69,8 @@ Trong `.env`:
 | `APP_USERNAME` | Tài khoản để vào web. Bỏ trống thì chỉ hỏi mật khẩu. |
 | `APP_PASSWORD` | Mật khẩu để vào web (bắt buộc). |
 | `AUTH_SECRET` | Chuỗi ngẫu nhiên dài để ký cookie đăng nhập. Đổi chuỗi này hoặc đổi mật khẩu là mọi người bị đăng xuất. |
-| `TIKTOK_USERNAME` | Tài khoản TikTok đang LIVE để lấy quà cho dashboard. |
+
+Kênh TikTok không đặt trong `.env` mà nhập ở màn **Kết nối LIVE** (`/ket-noi`).
 
 Đổi `.env` xong thì khởi động lại server.
 
@@ -76,7 +85,7 @@ Khi sửa code: `npm.cmd run dev`. Chạy test: `npm.cmd test`.
 
 ## Dashboard quà
 
-- Mở `/dashboard` là server tự nối vào LIVE của `TIKTOK_USERNAME` (chưa live thì chờ và tự thử lại). Đóng hết tab dashboard 2 phút thì server ngắt kết nối.
+- Dashboard dùng chung kết nối với màn **Kết nối LIVE**. Đóng hết các trang đang nghe LIVE 2 phút thì server tạm ngắt, mở lại là tự nối lại kênh cũ.
 - Quà combo (tặng liên tục) được gộp vào một dòng, nền vàng khi combo còn đang chạy.
 - Ô tìm kiếm lọc theo tên, @id, user id hoặc tên quà. **Xóa danh sách** chỉ xóa trên tab đang mở.
 - **Gửi quà thử** tạo một quà giả (tên có chữ "thử") tới mọi tab dashboard đang mở, để thử khi chưa LIVE.

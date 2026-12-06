@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createGiftNormalizer } from '../lib/tiktok/gifts.ts';
+import { parseChannel } from '../lib/tiktok/channel.ts';
+
+test('nhận tên kênh dạng tên, @tên hoặc link TikTok', () => {
+  for (const input of ['tinh.tam.2000', '@tinh.tam.2000', ' @Tinh.Tam.2000 ', 'https://www.tiktok.com/@tinh.tam.2000/live', 'tiktok.com/@tinh.tam.2000?lang=vi']) {
+    assert.equal(parseChannel(input), 'tinh.tam.2000', input);
+  }
+  for (const bad of ['', '@', 'tinh tam', 'tình.tâm', 'a'.repeat(25)]) assert.equal(parseChannel(bad), null, bad);
+});
 
 const packet = (msgId: string, repeatCount: number, repeatEnd = 0) => ({
   common: { msgId, createTime: String(Date.now()) },

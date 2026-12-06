@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import HeartMeter from './HeartMeter';
 import { Fireworks, FloatingHearts } from './Effects';
@@ -400,6 +401,11 @@ export default function LoveGame() {
                 <span className={`live-status ${live.state}`}>
                   <span className="dot" />
                   {live.text}
+                  {live.state === 'off' && (
+                    <Link href="/ket-noi" className="live-connect-link">
+                      → Kết nối LIVE
+                    </Link>
+                  )}
                 </span>
               )}
             </div>
