@@ -3,15 +3,32 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import HeartMeter from './HeartMeter';
 import { Fireworks, FloatingHearts } from './Effects';
+import { NowPlaying, PriceBoard, QueueStrip, TestPanel } from './AutoPanel';
+import { NumerologyView } from './Numerology';
+import { AutoQueue, type QueueEntry, type Viewer } from '@/lib/auto-queue';
 import { readLove, type Reading } from '@/lib/love';
+import { calculate, formatBirth, type NumerologyResult } from '@/lib/numerology';
 import { playFireworks, playHeartbeat, playReveal } from '@/lib/sound';
+import type { CommentEvent, GiftEvent } from '@/lib/tiktok/gifts';
+import type { LiveMessage, LiveStatus } from '@/lib/tiktok/live-hub';
 
 type Result = { reading: Reading; me: string; crush: string; run: number };
 type HistoryEntry = { key: string; me: string; crush: string; percent: number; at: number };
+type NumerologyShown = { name: string; birth: string; result: NumerologyResult; run: number };
 
 const FIREWORKS_FROM = 90;
 const BEAT_MS = 550;
 const MEDALS = ['🥇', '🥈', '🥉', '4', '5'];
+// Chế độ tự động: giữ kết quả bao lâu (tính từ lúc trái tim đổ xong) rồi sang người tiếp theo.
+const LOVE_HOLD_MS = 5_000;
+const NUMEROLOGY_HOLD_MS = 10_000;
+
+const viewerOf = (event: CommentEvent | GiftEvent): Viewer => ({
+  key: event.userId || event.uniqueId || event.nickname,
+  nickname: event.nickname,
+  uniqueId: event.uniqueId,
+  avatar: event.avatar,
+});
 
 export default function LoveGame() {
   const [me, setMe] = useState('');
@@ -25,22 +42,160 @@ export default function LoveGame() {
   // Lịch sử chỉ nằm trong trang, F5 là mất.
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const frame = useRef(0);
+  const animTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const celebrateTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const soundRef = useRef(true);
+
+  // Chế độ tự động. Hàng chờ chỉ nằm trong trang, F5 là mất.
+  const [auto, setAuto] = useState(false);
+  const [live, setLive] = useState<Pick<LiveStatus, 'state' | 'text'> | null>(null);
+  const [, setQueueVersion] = useState(0);
+  const [turn, setTurn] = useState<QueueEntry | null>(null);
+  const [numView, setNumView] = useState<NumerologyShown | null>(null);
+  const queueRef = useRef<AutoQueue | null>(null);
+  const turnTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Id lượt tự động đang chạy; callback của lượt cũ (đã tắt tự động) sẽ bị bỏ qua.
+  const turnId = useRef(0);
+  const queue = () => (queueRef.current ??= new AutoQueue());
+  const bump = () => setQueueVersion((v) => v + 1);
+  const scrollFrame = useRef(0);
+
+  // Cuộn mượt tới vị trí y trong `duration` ms. Gọi lần mới thì hủy lần cuộn cũ.
+  function scrollToY(y: number, duration: number) {
+    cancelAnimationFrame(scrollFrame.current);
+    const from = window.scrollY;
+    const to = Math.max(0, Math.min(document.documentElement.scrollHeight - window.innerHeight, y));
+    if (Math.abs(to - from) < 2) return;
+    const start = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+      window.scrollTo(0, from + (to - from) * eased);
+      if (t < 1) scrollFrame.current = requestAnimationFrame(step);
+    };
+    scrollFrame.current = requestAnimationFrame(step);
+  }
+
+  // Đưa đầu phần tử lên sát mép trên màn hình.
+  function scrollToTopOf(selector: string, duration: number) {
+    const el = document.querySelector(selector);
+    if (el) scrollToY(el.getBoundingClientRect().top + window.scrollY - 8, duration);
+  }
+
+  // Cuộn xuống tới khi thấy hết đáy phần tử (không cuộn ngược lên).
+  function scrollToBottomOf(selector: string, duration: number) {
+    const el = document.querySelector(selector);
+    if (!el) return;
+    const target = el.getBoundingClientRect().bottom + window.scrollY - window.innerHeight + 16;
+    if (target > window.scrollY) scrollToY(target, duration);
+  }
 
   useEffect(
     () => () => {
       cancelAnimationFrame(frame.current);
+      cancelAnimationFrame(scrollFrame.current);
+      clearTimeout(animTimer.current);
       clearTimeout(celebrateTimer.current);
+      clearTimeout(turnTimer.current);
     },
     [],
   );
 
-  function show(nameA: string, nameB: string) {
+  // Chế độ tự động: cuộn theo lượt bói để người xem đọc được kết quả.
+  useEffect(() => {
+    if (!auto || !turn) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (turn.kind === 'numerology') {
+      scrollToTopOf('.now-playing', 600);
+      timer = setTimeout(() => scrollToBottomOf('.numerology-result', NUMEROLOGY_HOLD_MS - 3_000), 1_500);
+    } else if (!done) {
+      scrollToTopOf('.now-playing', 600);
+    } else {
+      // Các dòng nhận xét hiện dần trong khoảng 3,5 giây, cuộn cùng nhịp.
+      scrollToBottomOf('.reading', 3_500);
+    }
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, turn, done]);
+
+  // Người dùng tự lăn chuột/vuốt thì dừng cuộn tự động của lượt hiện tại.
+  useEffect(() => {
+    if (!auto) return;
+    const stop = () => cancelAnimationFrame(scrollFrame.current);
+    window.addEventListener('wheel', stop, { passive: true });
+    window.addEventListener('touchstart', stop, { passive: true });
+    return () => {
+      stop();
+      window.removeEventListener('wheel', stop);
+      window.removeEventListener('touchstart', stop);
+    };
+  }, [auto]);
+
+  useEffect(() => {
+    if (!auto) return;
+    setLive({ state: 'waiting', text: 'Đang kết nối tới server...' });
+    const source = new EventSource('/api/live?comments=1');
+    source.onerror = () => setLive({ state: 'error', text: 'Mất kết nối tới server, đang thử lại...' });
+    source.onmessage = (event) => {
+      const message = JSON.parse(event.data) as LiveMessage;
+      if (message.type === 'status') setLive(message.status);
+      if (message.type === 'comment' && queue().comment(viewerOf(message.comment), message.comment.text)) bump();
+      if (message.type === 'gift') {
+        // Quà nào cũng ít nhất 1 xu, kể cả khi TikTok không gửi kèm giá.
+        const coins = Math.max(1, message.gift.diamonds) * message.gift.count;
+        if (queue().gift(viewerOf(message.gift), coins)) bump();
+      }
+    };
+    return () => source.close();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto]);
+
+  // Rảnh thì lấy người tiếp theo trong hàng chờ.
+  useEffect(() => {
+    if (!auto || turn) return;
+    const entry = queue().next();
+    if (!entry?.request) return;
+    bump();
+    const id = entry.id;
+    const finish = () => {
+      if (turnId.current !== id) return;
+      turnId.current = 0;
+      setNumView(null);
+      setTurn(null);
+    };
+    turnId.current = id;
+    setTurn(entry);
+    const request = entry.request;
+    if (request.kind === 'love') {
+      setNumView(null);
+      setMe(request.a);
+      setCrush(request.b);
+      const started = show(request.a, request.b, () => {
+        if (turnId.current === id) turnTimer.current = setTimeout(finish, LOVE_HOLD_MS);
+      });
+      if (!started) finish();
+    } else {
+      setNumView({ name: request.name, birth: formatBirth(request.birth), result: calculate(request.name, request.birth), run: id });
+      if (soundRef.current) playReveal(80);
+      turnTimer.current = setTimeout(finish, NUMEROLOGY_HOLD_MS);
+    }
+  });
+
+  function toggleAuto(on: boolean) {
+    setAuto(on);
+    if (on) return;
+    turnId.current = 0;
+    clearTimeout(turnTimer.current);
+    setTurn(null);
+    setNumView(null);
+  }
+
+  // onDone chạy khi trái tim đổ xong (dùng cho chế độ tự động). Trả về false nếu thiếu tên.
+  function show(nameA: string, nameB: string, onDone?: () => void): boolean {
     const reading = readLove(nameA, nameB);
     if (!reading) {
       setError('Nhập đủ tên của bạn và crush nhé!');
-      return;
+      return false;
     }
     const a = nameA.trim();
     const b = nameB.trim();
@@ -55,7 +210,9 @@ export default function LoveGame() {
     const start = performance.now();
     const duration = 900 + reading.percent * 14;
     let lastBeat = -Infinity;
+    let finished = false;
     const tick = (now: number) => {
+      if (finished) return;
       const t = Math.min(1, (now - start) / duration);
       setShown(Math.round((1 - (1 - t) ** 3) * reading.percent));
       if (t < 1) {
@@ -66,6 +223,8 @@ export default function LoveGame() {
         frame.current = requestAnimationFrame(tick);
         return;
       }
+      finished = true;
+      clearTimeout(animTimer.current);
       setDone(true);
       setHistory((prev) =>
         [{ key: reading.key, me: a, crush: b, percent: reading.percent, at: Date.now() }, ...prev.filter((e) => e.key !== reading.key)].slice(0, 200),
@@ -76,8 +235,13 @@ export default function LoveGame() {
         if (soundRef.current) playFireworks();
         celebrateTimer.current = setTimeout(() => setCelebrate(false), 3500);
       }
+      onDone?.();
     };
     frame.current = requestAnimationFrame(tick);
+    // Cửa sổ bị ẩn/thu nhỏ thì trình duyệt dừng requestAnimationFrame; hẹn giờ này đảm bảo lượt vẫn kết thúc.
+    clearTimeout(animTimer.current);
+    animTimer.current = setTimeout(() => tick(start + duration), duration + 300);
+    return true;
   }
 
   function submit(event: FormEvent) {
@@ -115,70 +279,101 @@ export default function LoveGame() {
           ♥
         </div>
 
-        <form className="love-form" onSubmit={submit}>
-          <label className="field">
-            <span>Tên của bạn</span>
-            <input value={me} onChange={(e) => setMe(e.target.value)} maxLength={30} placeholder="Ví dụ: Minh Anh" autoFocus />
+        <div className="auto-bar">
+          <label className="auto-toggle">
+            <input type="checkbox" checked={auto} onChange={(e) => toggleAuto(e.target.checked)} />
+            Tự động đọc bình luận LIVE
           </label>
-          <span className="love-plus" aria-hidden>
-            ♥
-          </span>
-          <label className="field">
-            <span>Tên crush</span>
-            <input value={crush} onChange={(e) => setCrush(e.target.value)} maxLength={30} placeholder="Ví dụ: Tuấn Kiệt" />
-          </label>
-          <button className="btn" type="submit">
-            Xem độ hợp nhau
-          </button>
-        </form>
-        {error && <p className="error">{error}</p>}
-
-        {result ? (
-          <div className="result">
-            <p className="intro">Dưới đây là kết quả của công thức mà Dr.Love đã phát minh ra!</p>
-            <div className="heart-row">
-              <span className="heart-name" title={result.me}>
-                {result.me}
-              </span>
-              <div className="heart-stage">
-                <HeartMeter value={shown} label={`${shown}%`} beating={!done} />
-                {done && <FloatingHearts key={result.run} percent={result.reading.percent} />}
-              </div>
-              <span className="heart-name" title={result.crush}>
-                {result.crush}
-              </span>
+          {auto && live && (
+            <span className={`live-status ${live.state}`}>
+              <span className="dot" />
+              {live.text}
+            </span>
+          )}
+        </div>
+        {auto && (
+          <>
+            <div className="auto-panel">
+              <PriceBoard />
+              <QueueStrip entries={queue().list()} />
             </div>
-            {done && (
-              <div className="reading" key={result.run}>
-                <p className="headline">{result.reading.headline}</p>
-                <ul className="scores">
-                  {result.reading.scores.map((score, i) => (
-                    <li key={score.label} style={{ animationDelay: `${0.15 + i * 0.15}s` }}>
-                      <span className="score-label">
-                        <span aria-hidden>{score.icon}</span> {score.label}
-                      </span>
-                      <span className="score-bar">
-                        <span
-                          style={{ '--w': `${score.value}%`, animationDelay: `${0.25 + i * 0.15}s` } as CSSProperties}
-                        />
-                      </span>
-                      <b className="score-value">{score.value}%</b>
-                    </li>
-                  ))}
-                </ul>
-                {result.reading.lines.map((line, i) => (
-                  <p key={i} style={{ animationDelay: `${linesDelay + i * 0.35}s` }}>
-                    {line}
-                  </p>
-                ))}
+            <TestPanel />
+          </>
+        )}
+        {auto && turn && <NowPlaying entry={turn} />}
+
+        {auto && numView ? (
+          <NumerologyView key={numView.run} name={numView.name} birth={numView.birth} result={numView.result} />
+        ) : (
+          <>
+            <form className="love-form" onSubmit={submit}>
+              <label className="field">
+                <span>Tên của bạn</span>
+                <input value={me} onChange={(e) => setMe(e.target.value)} maxLength={30} placeholder="Ví dụ: Minh Anh" autoFocus readOnly={auto} />
+              </label>
+              <span className="love-plus" aria-hidden>
+                ♥
+              </span>
+              <label className="field">
+                <span>Tên crush</span>
+                <input value={crush} onChange={(e) => setCrush(e.target.value)} maxLength={30} placeholder="Ví dụ: Tuấn Kiệt" readOnly={auto} />
+              </label>
+              <button className="btn" type="submit" disabled={auto}>
+                {auto ? 'Đang chạy tự động...' : 'Xem độ hợp nhau'}
+              </button>
+            </form>
+            {error && <p className="error">{error}</p>}
+
+            {result ? (
+              <div className="result">
+                <p className="intro">Dưới đây là kết quả của công thức mà Dr.Love đã phát minh ra!</p>
+                <div className="heart-row">
+                  <span className="heart-name" title={result.me}>
+                    {result.me}
+                  </span>
+                  <div className="heart-stage">
+                    <HeartMeter value={shown} label={`${shown}%`} beating={!done} />
+                    {done && <FloatingHearts key={result.run} percent={result.reading.percent} />}
+                  </div>
+                  <span className="heart-name" title={result.crush}>
+                    {result.crush}
+                  </span>
+                </div>
+                {done && (
+                  <div className="reading" key={result.run}>
+                    <p className="headline">{result.reading.headline}</p>
+                    <ul className="scores">
+                      {result.reading.scores.map((score, i) => (
+                        <li key={score.label} style={{ animationDelay: `${0.15 + i * 0.15}s` }}>
+                          <span className="score-label">
+                            <span aria-hidden>{score.icon}</span> {score.label}
+                          </span>
+                          <span className="score-bar">
+                            <span
+                              style={{ '--w': `${score.value}%`, animationDelay: `${0.25 + i * 0.15}s` } as CSSProperties}
+                            />
+                          </span>
+                          <b className="score-value">{score.value}%</b>
+                        </li>
+                      ))}
+                    </ul>
+                    {result.reading.lines.map((line, i) => (
+                      <p key={i} style={{ animationDelay: `${linesDelay + i * 0.35}s` }}>
+                        {line}
+                      </p>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="result idle">
+                <HeartMeter value={0} label="?%" />
+                <p className="muted">
+                  {auto ? 'Đang chờ bình luận “Tên 1 + Tên 2” từ LIVE...' : 'Nhập tên hai người rồi bấm “Xem độ hợp nhau” để Dr.Love phán nhé!'}
+                </p>
               </div>
             )}
-          </div>
-        ) : (
-          <div className="result idle">
-            <HeartMeter value={0} label="?%" />
-            <p className="muted">Nhập tên hai người rồi bấm “Xem độ hợp nhau” để Dr.Love phán nhé!</p>
-          </div>
+          </>
         )}
       </section>
 
@@ -189,7 +384,7 @@ export default function LoveGame() {
             <ul>
               {history.slice(0, 8).map((entry) => (
                 <li key={entry.key}>
-                  <button type="button" onClick={() => replay(entry)}>
+                  <button type="button" onClick={() => replay(entry)} disabled={auto}>
                     <span className="pair">
                       {entry.me} <span className="pair-heart">♥</span> {entry.crush}
                     </span>
@@ -204,7 +399,7 @@ export default function LoveGame() {
             <ol>
               {top.map((entry, i) => (
                 <li key={entry.key}>
-                  <button type="button" onClick={() => replay(entry)}>
+                  <button type="button" onClick={() => replay(entry)} disabled={auto}>
                     <span className="medal">{MEDALS[i]}</span>
                     <span className="pair">
                       {entry.me} <span className="pair-heart">♥</span> {entry.crush}

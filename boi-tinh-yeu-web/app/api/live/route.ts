@@ -24,7 +24,12 @@ export async function GET(request: NextRequest) {
         }
       };
       write('retry: 3000\n\n');
-      const unsubscribe = liveHub.subscribe((message: LiveMessage) => write(`data: ${JSON.stringify(message)}\n\n`));
+      // Chỉ chế độ tự động cần bình luận (?comments=1); dashboard quà không nhận để đỡ tốn băng thông.
+      const withComments = request.nextUrl.searchParams.has('comments');
+      const unsubscribe = liveHub.subscribe((message: LiveMessage) => {
+        if (message.type === 'comment' && !withComments) return;
+        write(`data: ${JSON.stringify(message)}\n\n`);
+      });
       const ping = setInterval(() => write(': ping\n\n'), 20_000);
       cleanup = () => {
         cleanup = () => {};

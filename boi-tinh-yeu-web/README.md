@@ -7,6 +7,31 @@ Nhập tên của bạn và tên crush, trái tim đổ đầy tới số **%** 
 - Hiệu ứng: tim đập kèm tiếng "thình thịch" lúc đang đo, tiếng "ting" khi ra kết quả, tim bay lên, từ **90%** trở lên có pháo hoa. Nút 🔊 ở góc để tắt/bật tiếng.
 - Dưới game có **Vừa bói** (8 cặp gần nhất) và **Cặp hợp nhất** (top 5 theo %), bấm vào một cặp để xem lại. Chỉ lưu trên trang, F5 là mất.
 
+### Chế độ tự động (đọc bình luận LIVE)
+
+Tích ô **Tự động đọc bình luận LIVE** trên trang Bói tình yêu. Trang nối vào LIVE của `TIKTOK_USERNAME`, đọc bình luận, tự điền vào ô tên và tự bói lần lượt từng người trong hàng chờ (có avatar, số thứ tự, loại bói, số xu).
+
+- **Cú pháp bình luận:**
+  - Bói tên: `Tên 1 + Tên 2`. Ở giữa dùng dấu nào cũng được (`+ - x & ❤ 😍 <3`, chữ `và`). Có dấu câu kiểu `, . ! ?` ở giữa thì coi là câu nói thường và bỏ qua.
+  - Thần số học: `Họ tên dd/mm/yyyy`, ví dụ `Nguyễn Văn An 12/05/1995` hoặc `Lê Vy sinh ngày 1-2-2000`.
+- **Ưu tiên:**
+  - Người tặng quà luôn đứng trước, ai tặng trước làm trước.
+  - Tổng **1–9 💎**: bói tên. Từ **10 💎**: thần số học.
+  - Tặng nhiều lần khi chưa tới lượt thì xu được cộng dồn.
+  - Người không tặng quà chỉ được bói tên miễn phí, xếp sau (tối đa 30 người, mỗi người một chỗ).
+- **Tặng quà mà chưa bình luận:**
+  - Dùng bình luận đúng cú pháp gần nhất trong 5 phút trước đó.
+  - Chưa có thì avatar mờ kèm "⏳ chờ bình luận" và không chặn người sau. Bình luận sau đó sẽ được dùng.
+  - Bình luận đã được bói thì lần tặng sau phải bình luận lại.
+- Mỗi lượt bói tên giữ kết quả **5 giây** sau khi trái tim đổ xong, thần số học giữ **10 giây** (`LOVE_HOLD_MS`, `NUMEROLOGY_HOLD_MS` trong `components/LoveGame.tsx`).
+- **Tự cuộn trang** theo lượt:
+  - Bói tên: đầu lượt cuộn lên dòng "Đang bói cho…" (thấy ô tên và trái tim). Ra kết quả thì cuộn chậm xuống tới dòng nhận xét cuối.
+  - Thần số học: cuộn từ đầu tới cuối kết quả trong 10 giây.
+  - Lăn chuột hoặc vuốt màn hình thì dừng cuộn của lượt đó.
+- Bảng giá nhỏ (1 💎 Bói tình yêu, 10 💎 Thần số học) hiện cạnh hàng chờ.
+- Hàng chờ chỉ nằm trên trang, F5 là mất. Bỏ tích là dừng ngay và nhập tay lại được.
+- **Thử không cần LIVE**: mở mục này trong chế độ tự động, chọn người xem giả rồi gửi bình luận hoặc bấm Tặng 1 💎 / 10 💎.
+
 Có thêm trang **Thần số học** (`/than-so-hoc`): nhập họ tên đầy đủ và ngày sinh dương lịch của một người để xem:
 
 - **Số chủ đạo** (cộng mọi chữ số ngày sinh, rút gọn tới 2–11; giữ 22/4 và 33/6), kèm bước tính, tổng quan, điểm mạnh, điểm cần cải thiện, tình yêu, nghề hợp, lời khuyên.

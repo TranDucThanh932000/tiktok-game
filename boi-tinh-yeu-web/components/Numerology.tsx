@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { CHART_ROWS, calculate, displayNumber, nameWords, parseBirthDate, type NumerologyResult } from '@/lib/numerology';
+import { CHART_ROWS, calculate, displayNumber, formatBirth, nameWords, parseBirthDate, type NumerologyResult } from '@/lib/numerology';
 import { ARROWS, DAY_NUMBER, EXPRESSION, LIFE_PATH, MISSING, PERSONALITY, PERSONAL_YEAR, SOUL } from '@/lib/numerology-content';
 
 type Shown = { name: string; birth: string; result: NumerologyResult; run: number };
@@ -24,17 +24,13 @@ export default function Numerology() {
       return;
     }
     setError('');
-    const pad = (n: number) => String(n).padStart(2, '0');
     setShown((prev) => ({
       name: name.trim().replace(/\s+/g, ' '),
-      birth: `${pad(date.day)}/${pad(date.month)}/${date.year}`,
+      birth: formatBirth(date),
       result: calculate(name, date),
       run: (prev?.run ?? 0) + 1,
     }));
   }
-
-  const r = shown?.result;
-  const lp = r ? LIFE_PATH[r.lifePath] : null;
 
   return (
     <section className="card numerology">
@@ -60,128 +56,134 @@ export default function Numerology() {
       {error && <p className="error">{error}</p>}
       <p className="muted small center">Thông tin chỉ được tính trên trình duyệt này, không gửi đi và không lưu lại.</p>
 
-      {shown && r && lp && (
-        <div className="numerology-result" key={shown.run}>
-          <div className="lp-hero">
-            <div className="lp-circle">
-              <span>{displayNumber(r.lifePath)}</span>
-            </div>
-            <div className="lp-head">
-              <p className="lp-label">
-                Số chủ đạo của <b>{shown.name}</b> · {shown.birth}
-              </p>
-              <h2>{lp.title}</h2>
-              <div className="chips">
-                {lp.keywords.map((k) => (
-                  <span key={k}>{k}</span>
-                ))}
-              </div>
-              <p className="lp-steps">{r.lifePathSteps}</p>
-            </div>
-          </div>
-
-          <p className="lp-overview">{lp.overview}</p>
-
-          <div className="lp-grid">
-            <div className="lp-block">
-              <h3>💪 Điểm mạnh</h3>
-              <ul>
-                {lp.strengths.map((s) => (
-                  <li key={s}>{s}</li>
-                ))}
-              </ul>
-            </div>
-            <div className="lp-block">
-              <h3>🌱 Cần cải thiện</h3>
-              <ul>
-                {lp.weaknesses.map((s) => (
-                  <li key={s}>{s}</li>
-                ))}
-              </ul>
-            </div>
-            <div className="lp-block">
-              <h3>💞 Tình yêu</h3>
-              <p>{lp.love}</p>
-            </div>
-            <div className="lp-block">
-              <h3>💼 Nghề nghiệp phù hợp</h3>
-              <p>{lp.career}</p>
-            </div>
-          </div>
-          <p className="lp-advice">
-            <b>Lời khuyên:</b> {lp.advice}
-          </p>
-
-          <h2 className="section-title">Các chỉ số khác</h2>
-          <div className="num-cards">
-            <NumberCard label="Số ngày sinh" hint="Năng khiếu tự nhiên" value={r.dayNumber} text={DAY_NUMBER[r.dayNumber]} />
-            <NumberCard label="Số linh hồn" hint="Khao khát bên trong" value={r.soul} text={r.soul ? SOUL[r.soul] : undefined} />
-            <NumberCard
-              label="Số tính cách"
-              hint="Ấn tượng bên ngoài"
-              value={r.personality}
-              text={r.personality ? PERSONALITY[r.personality] : undefined}
-            />
-            <NumberCard
-              label="Số sứ mệnh"
-              hint="Tài năng, con đường"
-              value={r.expression}
-              text={r.expression ? EXPRESSION[r.expression] : undefined}
-            />
-            <NumberCard
-              label={`Năm cá nhân ${r.currentYear}`}
-              hint="Năng lượng của năm nay"
-              value={r.personalYear}
-              text={PERSONAL_YEAR[r.personalYear]}
-            />
-          </div>
-
-          <h2 className="section-title">Biểu đồ ngày sinh</h2>
-          <div className="birth-chart-wrap">
-            <div className="birth-chart" role="table" aria-label="Biểu đồ ngày sinh">
-              {CHART_ROWS.flat().map((digit) => (
-                <div key={digit} className={r.counts[digit] ? (r.counts[digit] >= 4 ? 'filled long' : 'filled') : 'empty'} role="cell">
-                  {r.counts[digit] ? String(digit).repeat(r.counts[digit]) : <small>{digit}</small>}
-                </div>
-              ))}
-            </div>
-            <div className="chart-notes">
-              {r.arrows.length > 0 ? (
-                <ul className="arrows">
-                  {r.arrows.map(({ id, full }) => {
-                    const [title, text] = full ? ARROWS[id].full : ARROWS[id].empty;
-                    return (
-                      <li key={id} className={full ? 'full' : 'empty'}>
-                        <b>
-                          {full ? '➚' : '○'} {title} ({id})
-                        </b>
-                        <span>{text}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <p className="muted small">Biểu đồ không có mũi tên nào đủ hoặc trống hoàn toàn: các năng lượng khá cân bằng.</p>
-              )}
-              {r.missing.length > 0 && (
-                <div className="missing">
-                  <h3>Số thiếu trong biểu đồ</h3>
-                  <ul>
-                    {r.missing.map((d) => (
-                      <li key={d}>
-                        <b>{d}:</b> {MISSING[d]}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <p className="muted small center">Thần số học chỉ mang tính tham khảo và giải trí.</p>
-        </div>
-      )}
+      {shown && <NumerologyView key={shown.run} name={shown.name} birth={shown.birth} result={shown.result} />}
     </section>
+  );
+}
+
+// Kết quả thần số học, dùng chung cho trang Thần số học và chế độ tự động.
+export function NumerologyView({ name, birth, result: r }: { name: string; birth: string; result: NumerologyResult }) {
+  const lp = LIFE_PATH[r.lifePath];
+  return (
+    <div className="numerology-result">
+      <div className="lp-hero">
+        <div className="lp-circle">
+          <span>{displayNumber(r.lifePath)}</span>
+        </div>
+        <div className="lp-head">
+          <p className="lp-label">
+            Số chủ đạo của <b>{name}</b> · {birth}
+          </p>
+          <h2>{lp.title}</h2>
+          <div className="chips">
+            {lp.keywords.map((k) => (
+              <span key={k}>{k}</span>
+            ))}
+          </div>
+          <p className="lp-steps">{r.lifePathSteps}</p>
+        </div>
+      </div>
+
+      <p className="lp-overview">{lp.overview}</p>
+
+      <div className="lp-grid">
+        <div className="lp-block">
+          <h3>💪 Điểm mạnh</h3>
+          <ul>
+            {lp.strengths.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+        </div>
+        <div className="lp-block">
+          <h3>🌱 Cần cải thiện</h3>
+          <ul>
+            {lp.weaknesses.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+        </div>
+        <div className="lp-block">
+          <h3>💞 Tình yêu</h3>
+          <p>{lp.love}</p>
+        </div>
+        <div className="lp-block">
+          <h3>💼 Nghề nghiệp phù hợp</h3>
+          <p>{lp.career}</p>
+        </div>
+      </div>
+      <p className="lp-advice">
+        <b>Lời khuyên:</b> {lp.advice}
+      </p>
+
+      <h2 className="section-title">Các chỉ số khác</h2>
+      <div className="num-cards">
+        <NumberCard label="Số ngày sinh" hint="Năng khiếu tự nhiên" value={r.dayNumber} text={DAY_NUMBER[r.dayNumber]} />
+        <NumberCard label="Số linh hồn" hint="Khao khát bên trong" value={r.soul} text={r.soul ? SOUL[r.soul] : undefined} />
+        <NumberCard
+          label="Số tính cách"
+          hint="Ấn tượng bên ngoài"
+          value={r.personality}
+          text={r.personality ? PERSONALITY[r.personality] : undefined}
+        />
+        <NumberCard
+          label="Số sứ mệnh"
+          hint="Tài năng, con đường"
+          value={r.expression}
+          text={r.expression ? EXPRESSION[r.expression] : undefined}
+        />
+        <NumberCard
+          label={`Năm cá nhân ${r.currentYear}`}
+          hint="Năng lượng của năm nay"
+          value={r.personalYear}
+          text={PERSONAL_YEAR[r.personalYear]}
+        />
+      </div>
+
+      <h2 className="section-title">Biểu đồ ngày sinh</h2>
+      <div className="birth-chart-wrap">
+        <div className="birth-chart" role="table" aria-label="Biểu đồ ngày sinh">
+          {CHART_ROWS.flat().map((digit) => (
+            <div key={digit} className={r.counts[digit] ? (r.counts[digit] >= 4 ? 'filled long' : 'filled') : 'empty'} role="cell">
+              {r.counts[digit] ? String(digit).repeat(r.counts[digit]) : <small>{digit}</small>}
+            </div>
+          ))}
+        </div>
+        <div className="chart-notes">
+          {r.arrows.length > 0 ? (
+            <ul className="arrows">
+              {r.arrows.map(({ id, full }) => {
+                const [title, text] = full ? ARROWS[id].full : ARROWS[id].empty;
+                return (
+                  <li key={id} className={full ? 'full' : 'empty'}>
+                    <b>
+                      {full ? '➚' : '○'} {title} ({id})
+                    </b>
+                    <span>{text}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="muted small">Biểu đồ không có mũi tên nào đủ hoặc trống hoàn toàn: các năng lượng khá cân bằng.</p>
+          )}
+          {r.missing.length > 0 && (
+            <div className="missing">
+              <h3>Số thiếu trong biểu đồ</h3>
+              <ul>
+                {r.missing.map((d) => (
+                  <li key={d}>
+                    <b>{d}:</b> {MISSING[d]}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <p className="muted small center">Thần số học chỉ mang tính tham khảo và giải trí.</p>
+    </div>
   );
 }
 

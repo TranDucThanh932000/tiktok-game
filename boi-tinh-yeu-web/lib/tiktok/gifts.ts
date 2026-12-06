@@ -55,6 +55,31 @@ function eventTime(common: Raw, receivedAt: number): number {
   return t > 0 && Math.abs(t - receivedAt) < 24 * 3600_000 ? t : receivedAt;
 }
 
+export type CommentEvent = {
+  id: string;
+  userId: string;
+  uniqueId: string;
+  nickname: string;
+  avatar: string;
+  text: string;
+  at: number;
+};
+
+export function commentOf(raw: Raw, now = Date.now()): CommentEvent | null {
+  const text = clean(raw?.comment ?? raw?.content, 200);
+  if (!text) return null;
+  const user = userOf(raw?.user);
+  const msgId = raw?.common?.msgId != null ? String(raw.common.msgId) : '';
+  const id =
+    msgId && msgId !== '0'
+      ? msgId
+      : `h${createHash('sha1')
+          .update(JSON.stringify([raw?.user?.id ?? '', raw?.common?.createTime ?? '', text]))
+          .digest('hex')
+          .slice(0, 20)}`;
+  return { id: `c:${id}`, ...user, text, at: eventTime(raw?.common, now) };
+}
+
 export function createGiftNormalizer(now: () => number = Date.now) {
   // Quà combo gửi lại tổng đang chạy theo (người, quà, nhóm); chỉ phần tăng thêm là quà mới.
   const streaks = new Map<string, { repeat: number; ended: boolean; at: number }>();

@@ -52,6 +52,11 @@ export function displayNumber(n: number): string {
   return String(n);
 }
 
+export function formatBirth({ day, month, year }: BirthDate): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(day)}/${pad(month)}/${year}`;
+}
+
 // Nhận "12/5/1995", "12-05-1995", "12.05.1995" hoặc "1995-05-12" (ô chọn ngày của trình duyệt).
 export function parseBirthDate(text: string, today = new Date()): BirthDate | null {
   const value = text.trim();

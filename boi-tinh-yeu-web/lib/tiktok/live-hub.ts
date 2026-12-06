@@ -1,4 +1,4 @@
-import { createGiftNormalizer, type GiftEvent } from './gifts';
+import { commentOf, createGiftNormalizer, type CommentEvent, type GiftEvent } from './gifts';
 
 // Một kết nối TikTok LIVE dùng chung cho mọi tab dashboard. Server không lưu quà: quà chỉ được đẩy
 // thẳng tới các tab đang mở, tab mở sau (hoặc F5) bắt đầu với danh sách trống.
@@ -11,7 +11,10 @@ export type LiveStatus = {
   roomId?: string;
 };
 
-export type LiveMessage = { type: 'status'; status: LiveStatus } | { type: 'gift'; gift: GiftEvent };
+export type LiveMessage =
+  | { type: 'status'; status: LiveStatus }
+  | { type: 'gift'; gift: GiftEvent }
+  | { type: 'comment'; comment: CommentEvent };
 
 type Listener = (message: LiveMessage) => void;
 
@@ -45,10 +48,19 @@ class LiveHub {
   }
 
   publishGift(gift: GiftEvent) {
-    if (this.seen.has(gift.id)) return;
-    this.seen.add(gift.id);
-    if (this.seen.size > 5_000) this.seen.delete(this.seen.values().next().value!);
-    this.broadcast({ type: 'gift', gift });
+    if (this.remember(gift.id)) this.broadcast({ type: 'gift', gift });
+  }
+
+  publishComment(comment: CommentEvent) {
+    if (this.remember(comment.id)) this.broadcast({ type: 'comment', comment });
+  }
+
+  // Trả về false nếu đã gặp id này (gói lặp lại khi kết nối lại).
+  private remember(id: string): boolean {
+    if (this.seen.has(id)) return false;
+    this.seen.add(id);
+    if (this.seen.size > 10_000) this.seen.delete(this.seen.values().next().value!);
+    return true;
   }
 
   private broadcast(message: LiveMessage) {
@@ -91,6 +103,14 @@ class LiveHub {
         if (gift) this.publishGift(gift);
       } catch (err) {
         console.error('[TikTok] Không đọc được quà:', err);
+      }
+    });
+    conn.on(WebcastEvent.CHAT, (raw: unknown) => {
+      try {
+        const comment = commentOf(raw);
+        if (comment) this.publishComment(comment);
+      } catch (err) {
+        console.error('[TikTok] Không đọc được bình luận:', err);
       }
     });
     conn.on(WebcastEvent.STREAM_END, () => {
