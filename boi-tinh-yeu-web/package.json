@@ -8,6 +8,7 @@
     "dev": "next dev -p 3040",
     "build": "next build",
     "start": "next start -p 3040",
+    "window": "start \"\" msedge --app=http://127.0.0.1:3040/ --window-size=540,990 --window-position=0,0 --user-data-dir=D:\\tiktok-cache\\boi-tinh-yeu-web-window --no-first-run --no-default-browser-check --autoplay-policy=no-user-gesture-required --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling --disable-features=CalculateNativeWinOcclusion",
     "test": "node --test \"tests/*.test.ts\""
   },
   "engines": {

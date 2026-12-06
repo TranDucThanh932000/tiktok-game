@@ -1101,8 +1101,162 @@ input {
   padding: 6px 10px;
 }
 
-.history-card button:disabled {
-  cursor: default;
+/* ---------- Khung LIVE dọc 9:16 (chế độ tự động) ---------- */
+body:has(.live-stage) {
+  overflow: hidden;
+}
+
+body:has(.live-stage) .topnav {
+  display: none;
+}
+
+.live-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: #1b1020;
+}
+
+.live-fit {
+  position: relative;
+  overflow: hidden;
+}
+
+.live-frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 18px 0;
+  background: radial-gradient(circle at 15% 0%, #ffe3f0 0, transparent 45%),
+    radial-gradient(circle at 90% 100%, #efe0ff 0, transparent 45%), #fff8fb;
+  overflow: hidden;
+}
+
+.live-frame .sound-toggle {
+  top: 14px;
+  right: 14px;
+}
+
+.live-frame .title {
+  font-size: 34px;
+  padding: 0 44px;
+}
+
+.live-frame .auto-bar {
+  margin: 4px 0 10px;
+}
+
+.live-frame .auto-toggle {
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+.live-frame .auto-panel {
+  flex: none;
+  flex-direction: row;
+}
+
+.live-frame .now-playing {
+  flex: none;
+  margin-bottom: 8px;
+}
+
+.live-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  margin: 0 -18px;
+  padding: 4px 18px 24px;
+  scrollbar-width: none;
+}
+
+.live-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.live-frame .love-form {
+  grid-template-columns: 1fr auto 1fr;
+}
+
+.live-frame .numerology-form {
+  grid-template-columns: 1.6fr 1fr;
+}
+
+.num-calculating {
+  margin: 40px 0;
+  text-align: center;
+  font-family: var(--font-display), sans-serif;
+  font-size: 22px;
+  color: var(--purple);
+  animation: beat 0.8s ease-in-out infinite;
+}
+
+.live-frame .love-plus {
+  display: block;
+}
+
+.live-frame .love-form .btn {
+  display: none;
+}
+
+.live-frame .result {
+  margin-top: 12px;
+}
+
+.live-frame .heart-meter {
+  width: 200px;
+}
+
+.live-frame .heart-name {
+  font-size: 22px;
+}
+
+.live-frame .numerology-result {
+  margin-top: 4px;
+}
+
+.live-frame .lp-hero {
+  flex-direction: row;
+  text-align: left;
+}
+
+.live-frame .chips {
+  justify-content: flex-start;
+}
+
+.live-frame .lp-grid,
+.live-frame .num-cards {
+  grid-template-columns: 1fr 1fr;
+}
+
+.live-frame .birth-chart-wrap {
+  grid-template-columns: auto 1fr;
+}
+
+.live-frame .birth-chart {
+  justify-self: start;
+}
+
+/* Công cụ thử nằm ngoài khung LIVE, chỉ hiện khi cửa sổ đủ rộng. */
+.live-tools {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  width: 240px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.live-tools .test-panel {
+  margin: 0;
 }
 
 /* ---------- Dashboard ---------- */

@@ -50,15 +50,16 @@ test('tặng quà chưa bình luận thì chờ, không chặn người sau; bì
   assert.deepEqual(q.next()?.request, { kind: 'love', a: 'Mai', b: 'Nam' });
 });
 
-test('cộng dồn xu khi chưa tới lượt, đủ 10 xu thì lên thần số học; bình luận quá 5 phút không dùng', () => {
+test('xét giá từng món quà, không cộng dồn; mỗi loại một chỗ; bình luận quá 5 phút không dùng', () => {
   let now = today.getTime();
   const q = new AutoQueue(() => now);
   q.comment(viewer('u'), 'Hà Linh 05/06/2001');
   q.comment(viewer('u'), 'Linh + Nam');
   q.gift(viewer('u'), 5);
-  assert.equal(q.list()[0].request?.kind, 'love');
   q.gift(viewer('u'), 5);
-  assert.deepEqual([q.size, q.list()[0].kind, q.list()[0].coins, q.list()[0].request?.kind], [1, 'numerology', 10, 'numerology']);
+  assert.deepEqual(q.list().map((e) => [e.kind, e.coins, e.request?.kind]), [['love', 5, 'love']]);
+  q.gift(viewer('u'), 10);
+  assert.deepEqual(q.list().map((e) => [e.kind, e.coins, e.request?.kind]), [['love', 5, 'love'], ['numerology', 10, 'numerology']]);
 
   q.comment(viewer('old'), 'A + B');
   q.next();

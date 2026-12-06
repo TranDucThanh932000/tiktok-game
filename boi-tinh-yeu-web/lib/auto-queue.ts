@@ -1,7 +1,8 @@
 import { nameWords, parseBirthDate, type BirthDate } from './numerology.ts';
 
 // Chế độ tự động: đọc bình luận LIVE thành yêu cầu bói và xếp hàng.
-//   - Người tặng quà luôn đứng trước, ai tặng trước làm trước. Tổng 1–9 xu: bói tên, từ 10 xu: thần số học.
+//   - Người tặng quà luôn đứng trước, ai tặng trước làm trước. Quà dưới 10 xu: bói tên, từ 10 xu: thần số học
+//     (xét giá từng món quà, không cộng dồn).
 //   - Người không tặng quà chỉ được bói tên, xếp sau tất cả người tặng quà.
 //   - Tặng quà thì lấy bình luận đúng cú pháp gần nhất trong 5 phút trước đó; chưa có thì chờ bình luận
 //     (không chặn những người sau).
@@ -106,14 +107,13 @@ export class AutoQueue {
     this.recent.set(viewer.key, recent);
     if (this.recent.size > 5_000) this.recent.delete(this.recent.keys().next().value!);
 
-    const gift = this.gifts.find((e) => e.viewer.key === viewer.key);
+    const gift = this.gifts.find((e) => e.viewer.key === viewer.key && e.kind === request.kind);
     if (gift) {
-      if (gift.kind !== request.kind) return false;
       gift.request = request;
       gift.viewer = viewer;
       return true;
     }
-    if (request.kind !== 'love') return false;
+    if (request.kind !== 'love' || this.gifts.some((e) => e.viewer.key === viewer.key && e.kind === 'love')) return false;
     const free = this.free.find((e) => e.viewer.key === viewer.key);
     if (free) {
       free.request = request;
@@ -125,23 +125,18 @@ export class AutoQueue {
     return true;
   }
 
+  // `coins` là giá của món quà vừa tặng (không cộng dồn): dưới 10 xu bói tên, từ 10 xu thần số học.
+  // Mỗi người giữ tối đa một chỗ cho mỗi loại; tặng thêm cùng loại khi chưa tới lượt thì không xếp thêm.
   gift(viewer: Viewer, coins: number): boolean {
     if (!(coins > 0)) return false;
-    // Tặng nhiều lần khi chưa tới lượt thì cộng dồn xu, đủ 10 xu là lên thần số học.
-    const entry = this.gifts.find((e) => e.viewer.key === viewer.key);
+    const kind = kindForCoins(coins);
+    const entry = this.gifts.find((e) => e.viewer.key === viewer.key && e.kind === kind);
     if (entry) {
-      entry.coins += coins;
       entry.viewer = viewer;
-      const kind = kindForCoins(entry.coins);
-      if (kind !== entry.kind) {
-        entry.kind = kind;
-        entry.request = this.recentRequest(viewer.key, kind);
-      }
-      return true;
+      return false;
     }
     if (this.gifts.length >= MAX_GIFTS) return false;
-    this.free = this.free.filter((e) => e.viewer.key !== viewer.key);
-    const kind = kindForCoins(coins);
+    if (kind === 'love') this.free = this.free.filter((e) => e.viewer.key !== viewer.key);
     this.gifts.push({ id: ++this.seq, viewer, kind, coins, request: this.recentRequest(viewer.key, kind), at: this.now() });
     return true;
   }
