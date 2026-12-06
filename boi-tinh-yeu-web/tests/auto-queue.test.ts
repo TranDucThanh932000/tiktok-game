@@ -5,12 +5,12 @@ import { AutoQueue, parseComment, RECENT_MS, type Viewer } from '../lib/auto-que
 const today = new Date(2026, 11, 6);
 const viewer = (key: string): Viewer => ({ key, nickname: key, uniqueId: key, avatar: '' });
 
-test('đọc cặp tên với dấu bất kỳ ở giữa, bỏ qua câu nói thường', () => {
-  for (const text of ['An + Bình', 'An - Bình', 'An x Bình', 'An và Bình', 'An ❤️ Bình', 'An😍Bình', 'An & Bình!!']) {
+test('đọc cặp tên với dấu bất kỳ ở giữa (kể cả dấu câu), bỏ qua bình luận không phải 2 tên', () => {
+  for (const text of ['An + Bình', 'An - Bình', 'An x Bình', 'An và Bình', 'An ❤️ Bình', 'An😍Bình', 'An & Bình!!', 'An, Bình', 'An.Bình', 'An / Bình', 'An ; Bình', '"An" + "Bình"']) {
     assert.deepEqual(parseComment(text, today), { kind: 'love', a: 'An', b: 'Bình' }, text);
   }
   assert.deepEqual(parseComment('Minh Anh <3 Tuấn Kiệt', today), { kind: 'love', a: 'Minh Anh', b: 'Tuấn Kiệt' });
-  for (const text of ['hay quá!!', 'chào bạn, mình mới vào', 'A + B + C', '😍😍', '123 + 456', 'An +']) {
+  for (const text of ['hay quá!!', 'A + B + C', '😍😍', '123 + 456', 'An +']) {
     assert.equal(parseComment(text, today), null, text);
   }
 });

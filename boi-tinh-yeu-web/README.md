@@ -17,7 +17,7 @@ Tích ô **Tự động đọc bình luận LIVE** trên trang Bói tình yêu. 
 Trang nối vào LIVE của `TIKTOK_USERNAME`, đọc bình luận, tự điền vào ô tên và tự bói lần lượt từng người trong hàng chờ (có avatar, số thứ tự, loại bói, số xu).
 
 - **Cú pháp bình luận:**
-  - Bói tên: `Tên 1 + Tên 2`. Ở giữa dùng dấu nào cũng được (`+ - x & ❤ 😍 <3`, chữ `và`). Có dấu câu kiểu `, . ! ?` ở giữa thì coi là câu nói thường và bỏ qua.
+  - Bói tên: `Tên 1 + Tên 2`. Ở giữa dùng dấu nào cũng được (`+ - x , . / & ❤ 😍 <3`, chữ `và`). Màn hình chỉ ghi hướng dẫn `Tên 1 + Tên 2`.
   - Thần số học: `Họ tên dd/mm/yyyy`, ví dụ `Nguyễn Văn An 12/05/1995` hoặc `Lê Vy sinh ngày 1-2-2000`.
 - **Ưu tiên:**
   - Người tặng quà luôn đứng trước, ai tặng trước làm trước.

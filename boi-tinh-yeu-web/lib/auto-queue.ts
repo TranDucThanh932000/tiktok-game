@@ -29,8 +29,6 @@ export type QueueEntry = {
 
 const DATE = /(^|\D)(\d{1,2})\s*[/.\-]\s*(\d{1,2})\s*[/.\-]\s*(\d{4})(?!\d)/;
 const BIRTH_WORDS = /(?<!\p{L})(?:ngày sinh|sinh ngày|ngay sinh|sinh ngay|sinh|ns|sn)(?!\p{L})/giu;
-// Dấu câu thường gặp trong câu nói bình thường; có chúng ở giữa thì không coi là cặp tên.
-const SENTENCE_PUNCTUATION = /[,.!?;:…"“”'()]/;
 const NAME_SEPARATOR = /[^\p{L}\p{N}\s]+|\s+(?:và|va|x|and|with)\s+/iu;
 
 function cleanText(text: string): string {
@@ -42,7 +40,7 @@ function cleanText(text: string): string {
     .trim();
 }
 
-// "Tên 1 + Tên 2" (dấu nào ở giữa cũng được) → bói tên; "Họ tên 12/05/1995" → thần số học.
+// "Tên 1 + Tên 2" (dấu nào ở giữa cũng được, kể cả dấu câu) → bói tên; "Họ tên 12/05/1995" → thần số học.
 export function parseComment(text: string, today = new Date()): AutoRequest | null {
   const value = cleanText(text);
   const date = value.match(DATE);
@@ -60,8 +58,8 @@ export function parseComment(text: string, today = new Date()): AutoRequest | nu
     return { kind: 'numerology', name, birth };
   }
 
-  const trimmed = value.replace(/^[\s.!?…]+|[\s.!?…]+$/g, '');
-  if (SENTENCE_PUNCTUATION.test(trimmed)) return null;
+  // Dấu nào ở giữa hai tên cũng được (+ - x , . & ❤ ...); bỏ dấu thừa ở đầu/cuối bình luận.
+  const trimmed = value.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
   const parts = trimmed
     .split(NAME_SEPARATOR)
     .map((part) => part.trim())
